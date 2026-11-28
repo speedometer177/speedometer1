@@ -11,26 +11,4 @@
       <news:title>מאזדה 3 טורבו 2026: שחקן חדש על המסלול הספורטיבי I מבחן רכב מקיף</news:title>
     </news:news>
   </url>
-  <url>
-    <loc>https://speedometer10.co.il/article/765/</loc>
-    <news:news>
-      <news:publication>
-        <news:name>ספידומטר</news:name>
-        <news:language>he</news:language>
-      </news:publication>
-      <news:publication_date>2026-11-26T12:35:00.000Z</news:publication_date>
-      <news:title>צניחה מצוק 100 מטר: לינק אנד קו 07GT בניסוי ריסוק מפתיע</news:title>
-    </news:news>
-  </url>
-  <url>
-    <loc>https://speedometer10.co.il/article/763/</loc>
-    <news:news>
-      <news:publication>
-        <news:name>ספידומטר</news:name>
-        <news:language>he</news:language>
-      </news:publication>
-      <news:publication_date>2026-11-26T07:35:00.000Z</news:publication_date>
-      <news:title>גרסת הקצה במסלול: פרארי הציגה את ה-296 צ&#39;אלנג&#39; סטרדלה</news:title>
-    </news:news>
-  </url>
 </urlset>
