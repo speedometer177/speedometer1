@@ -670,7 +670,61 @@
     }
   }
 
+  // ═══ תפריט "עוד" בשורות הטיוטה (28.11.2026) ═══
+  // באג: .adm-row מוגדר overflow:hidden (כדי שכפתורים לא יגלשו הצידה), ולכן התפריט הנפתח נחתך בתחתית הכרטיס.
+  // תיקון: כשתפריט פתוח, השורה שלו מקבלת adm-menu-open — overflow גלוי ושכבה מעל הכרטיסים שמתחתיה.
+  // בנוסף: פתיחת תפריט סוגרת תפריטים אחרים, לחיצה מחוץ לתפריט או על פעולה בתוכו סוגרת אותו, Esc סוגר.
+  let _moreMenuReady = false;
+  function ensureMoreMenuSupport() {
+    if (_moreMenuReady) return;
+    _moreMenuReady = true;
+    const css = document.createElement('style');
+    css.id = 'adm-more-css';
+    css.textContent =
+      '.adm-row.adm-menu-open{overflow:visible!important;position:relative;z-index:40}' +
+      '.adm-more{position:relative;display:inline-block}' +
+      '.adm-more>summary{list-style:none;cursor:pointer;user-select:none}' +
+      '.adm-more>summary::-webkit-details-marker{display:none}' +
+      '.adm-more-menu{position:absolute;inset-inline-start:0;top:calc(100% + 6px);z-index:50;min-width:220px;padding:6px;border-radius:14px;' +
+        'background:#12171f;border:1px solid var(--adm-border,rgba(255,255,255,.12));box-shadow:0 12px 30px rgba(0,0,0,.35)}' +
+      '.adm-more-menu.adm-up{top:auto;bottom:calc(100% + 6px)}' +
+      '.adm-more-menu .tbl-btn{display:block;width:100%;text-align:right;margin:2px 0;white-space:nowrap}' +
+      '.admin-page.sp-glass .adm-more-menu{background:rgba(255,255,255,.96);border:1px solid rgba(18,20,26,.10);' +
+        'box-shadow:0 18px 40px rgba(24,32,60,.20),inset 0 1px 0 rgba(255,255,255,.9);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}';
+    document.head.appendChild(css);
+    const closeAll = function (except) {
+      document.querySelectorAll('details.adm-more[open]').forEach(function (d) { if (d !== except) d.open = false; });
+    };
+    // toggle לא מבעבע — מאזינים בשלב ה-capture
+    document.addEventListener('toggle', function (e) {
+      const d = e.target;
+      if (!d || !d.classList || !d.classList.contains('adm-more')) return;
+      const row = d.closest('.adm-row');
+      const menu = d.querySelector('.adm-more-menu');
+      if (d.open) {
+        closeAll(d);
+        if (row) row.classList.add('adm-menu-open');
+        if (menu) {
+          // אין מקום מתחת (תחתית המסך) — פותחים כלפי מעלה
+          menu.classList.remove('adm-up');
+          const r = menu.getBoundingClientRect();
+          if (r.bottom > window.innerHeight - 8 && r.height + 16 < d.getBoundingClientRect().top) menu.classList.add('adm-up');
+        }
+      } else if (row && !row.querySelector('details.adm-more[open]')) {
+        row.classList.remove('adm-menu-open');
+      }
+    }, true);
+    document.addEventListener('click', function (e) {
+      const inMore = e.target.closest && e.target.closest('details.adm-more');
+      if (!inMore) { closeAll(null); return; }
+      // לחיצה על פעולה בתוך התפריט — הפעולה רצה, והתפריט נסגר
+      if (e.target.closest('.adm-more-menu button')) setTimeout(function () { inMore.open = false; }, 0);
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
+  }
+
   function renderDraftRow(d) {
+    ensureMoreMenuSupport();
     const ex = d.extracted_data;
     const target = d.published_car_id ? (_allCarsCache || []).filter(function (c) { return c.id === d.published_car_id; })[0] : null;
     const title = (d.published_car_id ? '🔄 עדכון: ' + escapeAttr(target ? target.brand + ' ' + target.model : 'רכב #' + d.published_car_id) + (ex && ex.brand ? ' <span style="font-weight:400;color:var(--adm-muted);">(במסמך: ' + escapeAttr(ex.brand + ' ' + (ex.model || '')) + ')</span>' : '') : '') ||
@@ -687,8 +741,9 @@
     const isNew = ex && !d.published_car_id;
     const personalBtn = isNew ? '<button class="tbl-btn" style="border-color:var(--adm-accent,#ff9d2e);font-weight:700;" onclick="togglePersonalPanel(\'draft\',' + d.id + ')" title="תמונות, ללא רקע, מחירים, ציון, תיאור, יתרונות/חסרונות">✨ השלם פרטים</button>' : '';
     const publishBtn = isNew ? '<button class="tbl-btn" id="publish-btn-' + d.id + '" style="background:var(--adm-accent,#ff9d2e);color:var(--adm-on-accent,#0a0e14);font-weight:700;" onclick="publishDraftDirect(' + d.id + ',this)">🚀 פרסם</button>' : '';
-    const moreMenu = '<details class="adm-more" style="position:relative;display:inline-block;"><summary class="tbl-btn" style="list-style:none;cursor:pointer;">⋯ עוד</summary>' +
-      '<div style="position:absolute;inset-inline-start:0;top:calc(100% + 4px);z-index:20;min-width:210px;padding:6px;border-radius:10px;background:#12171f;border:1px solid var(--adm-border);box-shadow:0 8px 24px rgba(0,0,0,.35);">' +
+    // התפריט "עוד" (28.11.2026): העיצוב והפתיחה מעל הכרטיס מגיעים מ-ensureMoreMenuSupport() — הכרטיס (adm-row) חותך תוכן גולש
+    const moreMenu = '<details class="adm-more"><summary class="tbl-btn">⋯ עוד</summary>' +
+      '<div class="adm-more-menu">' +
         (ex ? extractBtn : '') + verifyBtn +
         '<button class="tbl-btn del" style="' + menuItem + '" onclick="discardCarDraft(' + d.id + ')">✕ מחק טיוטה</button>' +
       '</div></details>';
