@@ -82,7 +82,7 @@
     { k: 'warranty', label: 'אחריות', ph: '7 שנים / 150,000 ק"מ' }
   ];
 
-  document.addEventListener('click', function (e) {
+  if (typeof document !== 'undefined') document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-cmp-tab]') : null;
     if (!t) return;
     e.preventDefault();
