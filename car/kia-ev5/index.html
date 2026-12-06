@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="/cars-ui.css?v=20">
+<link rel="stylesheet" href="/cars-ui.css?v=21">
 <script>document.documentElement.classList.add('cx-js')</script>
 <style>
 .car-page-loading{min-height:60vh;display:grid;place-items:center;align-content:center;gap:14px;color:var(--mute)}
@@ -76,8 +76,8 @@
   </div>
 </footer>
 
-<script src="/cars-core.js?v=15"></script>
-<script src="/car-page.js?v=16"></script>
+<script src="/cars-core.js?v=16"></script>
+<script src="/car-page.js?v=17"></script>
 <script>
 /* ═══ ספידומטר — עמוד הדגם (car.html v2, 29.10.2026) ═══
    הנתיב הקנוני: /car/{slug}/ (עמוד סטטי שנבנה ב-generate-static-pages.mjs מאותו car-page.js).
@@ -90,8 +90,10 @@
   document.addEventListener('click', e => { if (e.target.closest('[data-open-compare]')) { e.preventDefault(); S.openCompare(); } });
   window.addEventListener('scroll', () => document.getElementById('hdr').classList.toggle('is-scrolled', scrollY > 8), { passive: true });
 
-  const m = location.pathname.match(/\/car\/([^/]+)\/?$/);
+  /* /car/{slug}/ = השנתון הנוכחי; /car/{slug}/{year}/ = שנתון קודם (הנתונים שלו מוטמעים בעמוד הסטטי: window.SP_YEAR_CAR) */
+  const m = location.pathname.match(/\/car\/([^/]+)\/(?:(\d{4})\/?)?$/);
   let slug = m ? decodeURIComponent(m[1]) : null;
+  const yearPath = m && m[2] ? m[2] : null;
   if (!slug) { const legacy = new URLSearchParams(location.search).get('id'); if (legacy) { location.replace('/car/' + encodeURIComponent(legacy) + '/'); return; } }
 
   function setMeta(c) {
@@ -132,9 +134,16 @@
       if (moved) { location.replace('/car/' + encodeURIComponent(moved.slug) + '/' + location.search + location.hash); return; }
       showError('הדגם לא נמצא במאגר'); return;
     }
-    setMeta(c);
-    rootEl.innerHTML = P.render(c);
-    P.mount(rootEl, c, { cars: res.cars, loadReview: loadReview });
+    /* בורר שנתון: רק בדגם שיש לו שנתונים קודמים (הרשימה מוטמעת בעמוד הסטטי ע"י generate-static-pages) */
+    const years = window.SP_CAR_YEARS || null;
+    let show = c;
+    if (yearPath) {
+      if (!window.SP_YEAR_CAR) { location.replace('/car/' + encodeURIComponent(c.slug) + '/'); return; }
+      show = S.normalize(Object.assign({}, window.SP_YEAR_CAR, { id: c.id, slug: c.slug, __notNew: true }));
+      show.__notNew = true;
+    } else setMeta(c);
+    rootEl.innerHTML = P.render(show, { years: years });
+    P.mount(rootEl, show, { cars: res.cars, loadReview: yearPath ? () => Promise.resolve(null) : loadReview });
     S.Compare.sync(); S.renderTray();
     const favSync = () => { document.querySelectorAll('[data-fav]').forEach(b => b.setAttribute('aria-pressed', S.Fav.has(b.getAttribute('data-fav')))); const d = document.getElementById('fav-dot'); if (d) { d.textContent = S.Fav.list.length || ''; d.classList.toggle('on', S.Fav.list.length > 0); } };
     favSync(); document.addEventListener('sp:fav', favSync);
