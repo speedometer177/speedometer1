@@ -693,9 +693,18 @@ function buildHeroPreloadTag(lightRows) {
 
 /* בלוק קישורים סטטי לכל עמודי הרכב — נכנס לפוטר של כל עמוד באתר (דף הבית, כל הכתבות) */
 function buildCarsFooterLinks(cars) {
-  return cars.map(c =>
+  const carLinks = cars.map(c =>
     `<a href="/car/${esc(c.slug)}/" style="color:rgba(255,255,255,0.75);">${esc(c.brand)} ${esc(c.model)} ${esc(c.year)}</a>`
   ).join('');
+  return carLinks + buildFooterCompareLinks();
+}
+/* השוואות פופולריות בפוטר של כל עמוד (גם דף הבית): קודם ההשוואות הקבועות שגוגל כבר מדרג, ואחריהן השאר, עד 16 */
+function buildFooterCompareLinks() {
+  if (!COMPARE_PAIRS.length) return '';
+  const pinned = new Set(PINNED_COMPARE_PAIRS.map(([x, y]) => [x, y].sort((m, n) => m.localeCompare(n)).join('-vs-')));
+  const ordered = [...COMPARE_PAIRS.filter(p => pinned.has(p.key)), ...COMPARE_PAIRS.filter(p => !pinned.has(p.key))].slice(0, 16);
+  return `<span style="flex-basis:100%;margin-top:10px;font-weight:700;color:rgba(255,255,255,0.9);">השוואות פופולריות</span>` +
+    ordered.map(p => `<a href="/compare/${esc(p.key)}/" style="color:rgba(255,255,255,0.75);">${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}</a>`).join('');
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -1117,7 +1126,11 @@ function hydrateBrandPage(hubHtml, g) {
     .replace('<p id="r-sub"></p>', () => `<p id="r-sub">${cars.length === 1 ? 'דגם אחד' : cars.length + ' דגמים'} במאגר, עם מחיר, מפרט טכני ואבזור</p>`);
   const list = cars.map(c => `<li><a href="/car/${esc(c.slug)}/"><b>${esc(carHeName(c))} ${esc(c.year)}</b>` +
     `<span>${[hasText(c.category) ? esc(String(c.category)) : '', numOf(c.price) ? 'החל מ-' + formatPriceILS(numOf(c.price)) : ''].filter(Boolean).join(' · ')}</span></a></li>`).join('');
-  html = injectBetween(html, 'BRAND_STATIC', `${BRAND_STATIC_CSS}<ul id="sp-brand-static" class="sp-bstat">${list}</ul>`);
+  const seenCmp = new Set(), brandCmps = [];
+  for (const c of cars) for (const p of (PAIRS_BY_CAR.get(c.slug) || [])) if (!seenCmp.has(p.key)) { seenCmp.add(p.key); brandCmps.push(p); }
+  const cmpList = brandCmps.slice(0, 12).map(p => `<li><a href="/compare/${esc(p.key)}/"><b>${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}</b><span>השוואת מחיר ומפרט</span></a></li>`).join('');
+  const cmpBlock = cmpList ? `<h2 style="margin:28px 0 0;font-size:1.25rem">השוואות של ${esc(info.he || info.name)} מול המתחרים</h2><ul class="sp-bstat">${cmpList}</ul>` : '';
+  html = injectBetween(html, 'BRAND_STATIC', `${BRAND_STATIC_CSS}<ul id="sp-brand-static" class="sp-bstat">${list}</ul>${cmpBlock}`);
   html = injectBetween(html, 'CARS_INDEX', '');
   const ld = [
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url, description: desc, inLanguage: 'he',
@@ -1148,20 +1161,40 @@ async function writeBrandPages(cars) {
 
 /* ═══════════════════ עמודי השוואה: /compare/{a}-vs-{b}/ ═══════════════════
    להשוואה לא הייתה כתובת (חלון שנפתח מעל העמוד), ולכן אי אפשר היה לשתף או לאנדקס "X מול Y".
-   לכל דגם נבנים עמודי השוואה מול עד 3 המתחרים הקרובים אליו (אותו סוג מרכב, המחיר הקרוב ביותר).
+   לכל דגם נבנים עמודי השוואה מול עד 5 המתחרים הקרובים אליו (אותו סוג מרכב, המחיר הקרוב ביותר).
    כל שורה ומשפט בעמוד מחושבים מהנתונים שבמאגר בלבד; שדה שחסר בשני הרכבים לא מוצג. */
 const BODY_GROUPS = [['קרוסאובר', 'suv', 'פנאי', "ג'יפ"], ['סדאן', 'ליפטבק', 'סטיישן'], ["הטצ'בק", 'האצ', 'מיני', 'עירוני', 'סופרמיני'], ['מיניוואן', 'ואן'], ['טנדר']];
 function bodyGroup(c) { const t = String(c.category || '').toLowerCase(); return BODY_GROUPS.findIndex(g => g.some(k => t.includes(k))); }
+/* כמה השוואות לכל דגם: עד CMP_PER_CAR המתחרים הקרובים ביותר במחיר, בטווח של CMP_PRICE_WINDOW (35%) ממנו.
+   ההשוואות מצטברות: כל דגם חדש שנוסף למאגר מוסיף לעצמו השוואות, וההשוואות הקבועות (PINNED_COMPARE_PAIRS) לא נדחקות. */
+const CMP_PER_CAR = 5, CMP_PRICE_WINDOW = 0.35;
 function comparePairs(cars) {
   const seen = new Set(), pairs = [];
   for (const a of cars) {
     const pa = numOf(a.price), ga = bodyGroup(a); if (!pa || ga < 0) continue;
-    cars.filter(b => b !== a && numOf(b.price) && bodyGroup(b) === ga && Math.abs(numOf(b.price) - pa) / pa <= 0.3)
-      .sort((x, y) => Math.abs(numOf(x.price) - pa) - Math.abs(numOf(y.price) - pa)).slice(0, 3)
+    cars.filter(b => b !== a && numOf(b.price) && bodyGroup(b) === ga && Math.abs(numOf(b.price) - pa) / pa <= CMP_PRICE_WINDOW)
+      .sort((x, y) => Math.abs(numOf(x.price) - pa) - Math.abs(numOf(y.price) - pa)).slice(0, CMP_PER_CAR)
       .forEach(b => { const [x, y] = [a, b].sort((m, n) => String(m.slug).localeCompare(String(n.slug))); const k = `${x.slug}-vs-${y.slug}`; if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y }); } });
+  }
+  /* השוואות קבועות: דפים שגוגל כבר מכיר ומדרג (נובמבר 2026). נשמרים תמיד, כל עוד שני הדגמים קיימים במאגר,
+     גם אם דגם חדש שנוסף קרוב יותר במחיר ודוחק אותם מהבחירה האוטומטית. הכתובת נשארת זהה לכתובת המקורית. */
+  const bySlug = new Map(cars.map(c => [c.slug, c]));
+  for (const [s1, s2] of PINNED_COMPARE_PAIRS) {
+    const a = bySlug.get(s1), b = bySlug.get(s2); if (!a || !b) continue;
+    const [x, y] = [a, b].sort((m, n) => String(m.slug).localeCompare(String(n.slug))); const k = `${x.slug}-vs-${y.slug}`;
+    if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y }); }
   }
   return pairs;
 }
+const PINNED_COMPARE_PAIRS = [
+  ['kia-sportage-hybrid', 'toyota-corolla-cross'], ['byd-atto3', 'toyota-chr'], ['kia-sportage-hybrid', 'subaru-crosstrek'], ['mg-hs-hybrid', 'seat-arona'],
+  ['jaecoo-5-hybrid', 'kia-niro-hybrid'], ['kia-niro-hybrid', 'mg-hs-hybrid'], ['byd-atto3', 'byd-seal-u'], ['byd-atto3', 'kia-sportage-hybrid'],
+  ['byd-seal-u', 'kia-sportage-hybrid'], ['hyundai-kona', 'toyota-chr'], ['hyundai-tucson-hybrid', 'jaecoo-j7-phev'], ['hyundai-tucson-hybrid', 'mitsubishi-outlander'],
+  ['mazda-cx5', 'toyota-chr'], ['seat-arona', 'skoda-kamiq'], ['baic-b30', 'toyota-chr'], ['byd-atto3', 'chery-tiggo8pro'],
+  ['chery-tiggo8pro', 'hyundai-kona'], ['chery-tiggo8pro', 'mazda-cx5'], ['chery-tiggo8pro', 'toyota-chr'], ['hyundai-elantra-hybrid', 'skoda-octavia'],
+  ['hyundai-elantra-hybrid', 'toyota-corolla-hybrid'], ['hyundai-kona', 'mazda-cx5'], ['kia-niro-hybrid', 'toyota-yaris-cross'], ['mitsubishi-outlander', 'volkswagen-tiguan'],
+  ['seat-arona', 'toyota-yaris-cross'], ['skoda-octavia', 'toyota-corolla-hybrid'], ['subaru-crosstrek', 'toyota-corolla-cross'],
+];
 const CMP_ROWS = [
   ['מחיר התחלתי', c => numOf(c.price), v => formatPriceILS(v), 'low'],
   ['הספק', c => numOf(c.horsepower), v => v + ' כ"ס', 'high'],
