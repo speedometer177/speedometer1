@@ -156,8 +156,48 @@
     body:       ['גוף הכתבה', 'תוכן הכתבה', 'הכתבה'],
     verdict:    ['שורה תחתונה', 'סיכום ההשוואה'],
     comparison: ['מבחן השוואתי', 'השוואה'],
-    meta:       ['פרטי הכתבה', 'פרטים']
+    meta:       ['פרטי הכתבה', 'פרטים'],
+    covers:     ['מלל שער', 'מלל לשער', 'כותרות שער', 'שורות שער', 'שער'],
+    captions:   ['מלל תמונות', 'מלל לתמונות', 'כיתובי תמונות', 'כיתובים לתמונות', 'כיתובים']
   };
+  /* כותרת "רכה" בלי סוגריים — "מלל שער:" / "מלל תמונות:" (כמו שזה מופיע בסוף נסיעת מבחן) */
+  function softSection(text) {
+    var t = clean(text).replace(/^[\[［]\s*/, '').replace(/\s*[\]］]\s*:?\s*$/, '');
+    var m = t.match(/^((?:מלל|טקסט|כותרות|כותרת|שורות|שורת)\s*(?:ל|ה)?שער|(?:מלל|טקסט)\s*(?:ל|ה)?תמונות|כיתובי(?:ם)?(?:\s*(?:ל|ה)?תמונות)?|כיתובים)\s*(?:[:：\-–]\s*(.*))?$/);
+    if (!m) return null;
+    return { sec: /שער/.test(m[1]) ? 'covers' : 'captions', rest: clean(m[2] || '') };
+  }
+  function cleanListItem(t) {
+    return clean(String(t)
+      .replace(/^[•\-–—*·●▪]\s*/, '')
+      .replace(/^(?:תמונה|אופציה|אפשרות)\s*\d+\s*[:：.)\-–]\s*/, '')
+      .replace(/^\d{1,2}\s*[.)\-–:：]?\s+(?=\S)/, ''));
+  }
+  /* תיבת הילוכים: "אוטומטית, 8 הילוכים (הנעה קדמית)" -> "אוטומטית 8 הילוכים" + הנעה: קדמית */
+  function normGearbox(v) {
+    var t = clean(v);
+    var paren = []; t.replace(/\(([^)]*)\)/g, function (_, x) { paren.push(clean(x)); return ''; });
+    var base = clean(t.replace(/\([^)]*\)/g, ' ').replace(/[,،;]/g, ' '));
+    var nm = base.match(/(\d{1,2})\s*(?:-\s*)?(?:הילוכים|הלוכים|מהירויות|יחסים|speed|sp\b)/i) || base.match(/(?:^|\s)(\d{1,2})(?:\s|$)/);
+    var n = nm ? nm[1] : '';
+    var type = null;
+    if (/e-?cvt/i.test(base)) type = 'e-CVT';
+    else if (/cvt|רציפ|וריאטור/i.test(base)) type = 'CVT';
+    else if (/dsg/i.test(base)) type = 'DSG';
+    else if (/dht/i.test(base)) type = 'DHT';
+    else if (/dct|edc|כפול\S*\s*מצמד|מצמד\s*כפול/i.test(base)) type = 'כפולת מצמדים';
+    else if (/חד\s*-?\s*הילוכ|יחס\s*יחיד|single/i.test(base)) type = 'חד-הילוכית';
+    else if (/רובוט/i.test(base)) type = 'רובוטית';
+    else if (/ידני|manual/i.test(base)) type = 'ידנית';
+    else if (/אוטומט|automatic|\bat\b/i.test(base)) type = 'אוטומטית';
+    var out;
+    if (!type) out = base;
+    else if (type === 'CVT' || type === 'e-CVT' || type === 'חד-הילוכית' || type === 'DHT') out = type === 'DHT' ? 'DHT (תיבה היברידית ייעודית)' : type;
+    else if (type === 'DSG') out = 'DSG' + (n ? ' ' + n : '');
+    else out = type + (n ? ' ' + n + ' הילוכים' : '');
+    return { value: out || t, paren: paren.filter(Boolean) };
+  }
+  var SEGMENT_SUGGEST = ['מיני-עירוני (A)', 'עירוני (B)', 'קומפקטי (C)', 'משפחתי (D)', 'מנהלים (E)', 'יוקרה (F)', 'SUV קומפקטי', 'SUV בינוני', 'SUV גדול', 'קרוסאובר', 'פיקאפ', 'מינוון'];
   var L_SECTION = buildLookup(SECTION_ALIASES);
 
   function sectionOf(text) {
@@ -182,7 +222,10 @@
 
   /* ───────── אחידות ערכים ───────── */
   var ENGINE_SYN = [
+    [/erev|מאריך\s*טווח|range\s*extender/i, 'EREV'],
     [/phev|פלאג|plug|נטען/i, 'PHEV'],
+    [/מימן|hydrogen|fcev/i, 'מימן'],
+    [/mhev|מתון|mild|48\s*v/i, 'היברידי מתון'],
     [/חשמל|ev\b|bev/i, 'חשמלי'],
     [/היברידי|הייבריד|hybrid|hev/i, 'היברידי'],
     [/דיזל|diesel/i, 'דיזל'],
@@ -209,7 +252,7 @@
     opts = opts || {};
     var res = {
       meta: {}, spec: {}, pros: [], cons: [], scores: {}, faq: [], yt: [], body: [],
-      cars: [], verdict: [], winnerRaw: null, comparison: false,
+      cars: [], verdict: [], winnerRaw: null, comparison: false, extra: [], covers: [], captions: [],
       found: [], warnings: [], notes: []
     };
     var warn = function (m) { res.warnings.push(m); };
@@ -231,6 +274,12 @@
       if (!text && b.k !== 'row') return;
 
       if (b.k !== 'row' && /^(הוראות|תבנית|הדבק כאן|כתוב כאן)/.test(text)) return;
+      var soft = (b.k === 'row') ? null : softSection(text);
+      if (soft) {
+        sec = soft.sec; curCarIdx = -1; seen = {};
+        if (soft.rest) res[soft.sec].push(cleanListItem(soft.rest));
+        return;
+      }
       var s = (b.k === 'row') ? null : sectionOf(text);
       if (s) {
         if (s.sec === 'unknown') { warn('סימן סעיף לא מוכר: [' + s.raw + '] — דולג'); return; }
@@ -243,7 +292,7 @@
         }
         if (s.sec === 'comparison') { res.comparison = true; return; }
         if (s.sec === 'pros' || s.sec === 'cons' || s.sec === 'scores') { sec = s.sec; seen = {}; return; }
-        if (s.sec === 'spec' || s.sec === 'meta') { sec = s.sec; curCarIdx = -1; seen = {}; return; }
+        if (s.sec === 'spec' || s.sec === 'meta' || s.sec === 'covers' || s.sec === 'captions') { sec = s.sec; curCarIdx = -1; seen = {}; return; }
         // faq / yt / body / verdict סוגרים את הקשר הרכב
         sec = s.sec; curCarIdx = -1; seen = {};
         return;
@@ -266,6 +315,12 @@
         if (!item) return;
         var tgt = (curCarIdx >= 0) ? carObj()[sec] : res[sec];
         tgt.push(item);
+        return;
+      }
+
+      if (sec === 'covers' || sec === 'captions') {
+        var li = cleanListItem(line);
+        if (li) res[sec].push(li);
         return;
       }
 
@@ -333,18 +388,22 @@
       }
 
       if (sec === 'spec') {
-        if (!lv) { warn('במפרט: שורה בלי ":" דולגה — ' + line.slice(0, 60)); return; }
+        if (!lv) {
+          if (/^מפרט(ים| טכני)?$/.test(norm(line))) return;
+          warn('במפרט: שורה בלי ":" דולגה — ' + line.slice(0, 80)); return;
+        }
         var k = L_SPEC[norm(lv.label)] || fuzzyKey(lv.label);
         if (k === 'rating') { note('"' + lv.label + '" לא נכנס לטופס (הדירוג הכולל נשאר ידני)'); return; }
         if (!k || k === 'battery' || k === 'warranty' || k === 'safety' || k === 'length' || k === 'weight') {
-          if (k) { note('במבחן בודד אין שדה ל"' + lv.label + '" — לא נכנס לטופס'); return; }
-          warn('במפרט: שדה לא מוכר "' + lv.label + '" — דולג'); return;
+          addExtra(res, lv.label, lv.value, found);
+          return;
         }
         if (seen[k]) { warn('במפרט: "' + lv.label + '" מופיע פעמיים — נלקח הראשון'); return; }
         seen[k] = 1;
         setSpec(res, k, lv, opts, warn, found, note);
         return;
       }
+      if (sec === 'spec' && !lv) { /* לא מגיע לכאן */ }
 
       if (sec === 'car') {
         if (!lv) { warn('ברכב ' + (curCarIdx + 1) + ': שורה בלי ":" דולגה — ' + line.slice(0, 60)); return; }
@@ -401,6 +460,10 @@
       warn('לא נמצא סעיף [גוף הכתבה] — כל הטקסט החופשי נלקח כגוף הכתבה. מומלץ לסמן במפורש.');
     }
     if (res.body.length) found('גוף הכתבה', res.body.length + ' פסקאות/כותרות');
+    res.covers = res.covers.filter(Boolean);
+    res.captions = res.captions.filter(Boolean);
+    if (res.captions.length > 10) { warn('נמצאו ' + res.captions.length + ' כיתובי תמונות — רק 10 הראשונים ייכנסו'); res.captions = res.captions.slice(0, 10); }
+    res.captions.forEach(function (c, i) { found('כיתוב תמונה ' + (i + 1), c); });
 
     // ---- בדיקות סופיות
     if (!res.meta.title) {
@@ -429,22 +492,24 @@
     if (!v) return;
     if (k === 'engine') {
       var e = matchEngine(v);
-      if (!e) { warn('במפרט: סוג מנוע "' + v + '" לא מזוהה (מותר: בנזין, דיזל, היברידי, חשמלי, PHEV)'); return; }
+      if (!e) { warn('במפרט: סוג מנוע "' + v + '" לא מזוהה (מותר: בנזין, דיזל, היברידי, היברידי מתון, PHEV, EREV, חשמלי, מימן)'); return; }
       res.spec.engine = e; found(lv.label, e); return;
     }
     if (k === 'segment') {
-      var seg = matchOption(v, opts.segments || []);
-      if (!seg && /suv|פנאי|שטח|ג'יפ/i.test(v)) {
-        var want = /גדול/.test(v) ? 'SUV גדול' : /בינוני/.test(v) ? 'SUV בינוני' : /קומפקטי|קטן/.test(v) ? 'SUV קומפקטי' : null;
-        if (want) seg = matchOption(want, opts.segments || []);
-      }
-      if (!seg) { warn('במפרט: סגמנט "' + v + '" לא קיים ברשימה — בחר ידנית בטופס'); return; }
-      res.spec.segment = seg; found(lv.label, seg); return;
+      // שדה חופשי: אם יש התאמה חד-משמעית לרשימה — לוקחים אותה, אחרת נשמר בדיוק כמו שנכתב בקובץ
+      var segList = (opts.segments && opts.segments.length) ? opts.segments : SEGMENT_SUGGEST;
+      var seg = norm(v).length > 2 ? matchOption(v, segList) : null;
+      res.spec.segment = seg || clean(v); found(lv.label, res.spec.segment); return;
     }
     if (k === 'gearbox') {
-      var gb = matchOption(v, opts.gearboxes || []);
-      if (!gb) { warn('במפרט: תיבה "' + v + '" לא קיימת ברשימה — בחר ידנית בטופס'); return; }
-      res.spec.gearbox = gb; found(lv.label, gb); return;
+      var g = normGearbox(v);
+      res.spec.gearbox = g.value; found(lv.label, g.value);
+      g.paren.forEach(function (p) {
+        var dm = p.match(/^הנעה\s*(.+)$/);
+        if (dm) addExtra(res, 'הנעה', dm[1], found);
+        else addExtra(res, 'תיבת הילוכים — פירוט', p, found);
+      });
+      return;
     }
     if (k === 'emission') {
       var n = firstNumber(v);
@@ -470,6 +535,14 @@
     res.spec[k] = v; found(lv.label, v);
   }
 
+  function addExtra(res, label, value, found) {
+    var l = clean(label), v = clean(value);
+    if (!l || !v) return;
+    if (res.extra.some(function (e) { return norm(e.label) === norm(l); })) return;
+    res.extra.push({ label: l, value: v });
+    found('שדה נוסף · ' + l, v);
+  }
+
   function blockToBodyLine(b, text) {
     if (b.k === 'h1' || b.k === 'h2') return '## ' + text;
     if (b.k === 'h3') return '### ' + text;
@@ -488,6 +561,20 @@
     var out = [];
     var P = function (t) { out.push({ k: 'p', text: t }); };
     var specIdx = -1, i;
+    // "מלל שער" / "מלל תמונות" — נשלפים מכל מקום במסמך (בדרך כלל בסוף), עד הכותרת הבאה
+    var soft = { covers: [], captions: [] }, softMode = null, kept = [];
+    blocks.forEach(function (b) {
+      var t = clean(b.text);
+      var ss = b.k === 'row' ? null : softSection(t);
+      if (ss) { softMode = ss.sec; if (ss.rest) soft[ss.sec].push(ss.rest); return; }
+      if (softMode) {
+        if (/^מפרט(ים| טכני)?\s*[:：]?$/.test(t) || /^סיכום\s*[:：]/.test(t)) softMode = null;
+        else if (b.k === 'h1' || b.k === 'h2' || (b.allBold && t.length > 40)) softMode = null;
+        else { if (t) soft[softMode].push(b.k === 'row' ? (b.cells || []).filter(Boolean).join(' ') : t); return; }
+      }
+      kept.push(b);
+    });
+    blocks = kept;
     for (i = 0; i < blocks.length; i++) {
       var t0 = clean(blocks[i].text);
       if (/^מפרט(ים| טכני)?\s*[:：]?$/.test(t0)) { specIdx = i; break; }
@@ -596,6 +683,8 @@
     } else if (cars.length === 1) {
       P('[מפרט]'); cars[0].forEach(P);
     }
+    if (soft.covers.length) { P('[מלל שער]'); soft.covers.forEach(P); }
+    if (soft.captions.length) { P('[מלל תמונות]'); soft.captions.forEach(P); }
     if (reordered) out.reorderedNames = cars.map(function (lines) { var l = splitLabel(lines[0]); return l ? l.value : ''; });
     P('[גוף הכתבה]');
     body2.forEach(function (b) {
@@ -704,7 +793,10 @@
     parse: parse,
     htmlToBlocks: htmlToBlocks,
     buildComparisonSpecs: buildComparisonSpecs,
-    _norm: norm
+    _norm: norm,
+    _normGearbox: normGearbox,
+    _softSection: softSection,
+    _looksReversed: function (s) { var words = String(s || '').split(/\s+/).map(function (w) { return w.replace(/[^\u05D0-\u05EA]/g, ''); }).filter(function (w) { return w.length >= 2; }); return words.some(function (w) { return /[מנצפכ]$/.test(w) || /^[םןץףך]/.test(w); }); }
   };
 
   /* ═════════ ממשק הדפדפן ═════════ */
@@ -730,7 +822,8 @@
   function optionTexts(id) {
     var el = $(id);
     if (!el) return [];
-    return Array.prototype.map.call(el.options, function (o) { return o.value || o.text; }).filter(function (t) { return t && t.indexOf('בחר') !== 0; });
+    var src = el.options || (el.list && el.list.options) || ($(id + '-list') && $(id + '-list').options) || [];
+    return Array.prototype.map.call(src, function (o) { return o.value || o.text; }).filter(function (t) { return t && t.indexOf('בחר') !== 0; });
   }
   function setVal(id, v) {
     var el = $(id);
@@ -766,11 +859,18 @@
         consumption: 'spec-consumption', emission: 'spec-emission' };
       Object.keys(map).forEach(function (k) { if (res.spec[k] != null) setVal(map[k], res.spec[k]); });
       if (res.spec.engine && typeof window.toggleRangeField === 'function') window.toggleRangeField(res.spec.engine);
+      setVal('spec-extra', (res.extra || []).map(function (e) { return e.label + ': ' + e.value; }).join('\n'));
       setVal('spec-pros', res.pros.join('\n'));
       setVal('spec-cons', res.cons.join('\n'));
       var sc = { driving: 'score-driving', design: 'score-design', tech: 'score-tech', comfort: 'score-comfort', value: 'score-value' };
       Object.keys(sc).forEach(function (k) { setVal(sc[k], res.scores[k] != null ? res.scores[k] : ''); });
     }
+    // 3ב. כיתובי תמונות (התמונות עצמן נשארות ידניות)
+    if (res.captions && res.captions.length) {
+      for (var c = 1; c <= 10; c++) setVal('body-img-cap-' + c, res.captions[c - 1] || '');
+    }
+    // 3ג. מלל שער שנבחר בדוח -> כותרת משנה
+    if (res.coverPick != null && res.covers && res.covers[res.coverPick]) setVal('a-sub', res.covers[res.coverPick]);
     // 4. שאלות נפוצות + יוטיוב
     for (var i = 1; i <= 4; i++) {
       var q = res.faq[i - 1];
@@ -797,6 +897,14 @@
       h += '<div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:.82rem;line-height:1.6;color:#312e81;"><strong>ℹ️ הערות:</strong><ul style="margin:4px 18px 0;">' +
         res.notes.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>';
     }
+    if (res.covers && res.covers.length) {
+      var defPick = res.meta.sub ? -1 : 0;
+      h += '<div style="background:#f5f5f7;border:1px solid #e0e0e5;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:.86rem;line-height:1.6;"><strong>🏷️ מלל שער (' + res.covers.length + ' אפשרויות) — לכותרת המשנה:</strong>' +
+        '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px;cursor:pointer;"><input type="radio" name="sp-docx-cover" value="-1"' + (defPick === -1 ? ' checked' : '') + '><span>לא להשתמש' + (res.meta.sub ? ' (נשארת כותרת המשנה מהקובץ)' : '') + '</span></label>' +
+        res.covers.map(function (c, i) {
+          return '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:4px;cursor:pointer;"><input type="radio" name="sp-docx-cover" value="' + i + '"' + (defPick === i ? ' checked' : '') + '><span>' + esc(c) + '</span></label>';
+        }).join('') + '</div>';
+    }
     h += '<strong style="font-size:.9rem;">מה ייכנס לטופס (' + found.length + ' שדות):</strong>' +
       '<table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:.84rem;">' +
       found.map(function (f) {
@@ -809,6 +917,8 @@
     document.body.insertAdjacentHTML('beforeend', h);
     $('sp-docx-cancel').onclick = function () { $('sp-docx-modal').remove(); };
     $('sp-docx-apply').onclick = function () {
+      var pick = document.querySelector('input[name="sp-docx-cover"]:checked');
+      res.coverPick = pick && +pick.value >= 0 ? +pick.value : null;
       try { applyToForm(res); } catch (e) { alert('שגיאה בהחלה על הטופס: ' + (e && e.message || e)); }
       $('sp-docx-modal').remove();
       var t = $('a-title'); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -850,6 +960,47 @@
     $('sp-docx-btn').addEventListener('click', function () { $('sp-docx-file').click(); });
     $('sp-docx-file').addEventListener('change', function (e) { handleFile(e.target.files && e.target.files[0]); });
   }
+
+  /* ───────── כיתובי תמונות: זיהוי טקסט שנכתב הפוך ─────────
+     אם תו נכנס כל פעם בתחילת השדה (למשל כלי הכתבה קולית/מקלדת), המילים נשמרות הפוכות: "מנוע" -> "עונמ".
+     בעברית מילה לא מסתיימת ב-מ/נ/צ/פ/כ רגילות ולא מתחילה באות סופית — זה הסימן. */
+  function looksReversed(s) {
+    var words = String(s || '').split(/\s+/).map(function (w) { return w.replace(/[^\u05D0-\u05EA]/g, ''); }).filter(function (w) { return w.length >= 2; });
+    if (!words.length) return false;
+    var bad = words.filter(function (w) { return /[מנצפכ]$/.test(w) || /^[םןץףך]/.test(w); }).length;
+    return bad >= 1;
+  }
+  function reverseText(s) { return Array.from(String(s)).reverse().join(''); }
+  function checkCap(el) {
+    if (!el) return;
+    var row = el.parentElement, w = row && row.querySelector('.bimg-warn[data-for="' + el.id + '"]');
+    var bad = looksReversed(el.value);
+    if (!bad) { if (w) w.remove(); return; }
+    if (w) return;
+    w = document.createElement('div');
+    w.className = 'bimg-warn'; w.setAttribute('data-for', el.id);
+    w.innerHTML = '<span>⚠️ נראה שהכיתוב נשמר הפוך. אחרי תיקון: <b dir="rtl"></b></span><button type="button">תקן כיוון</button>';
+    w.querySelector('b').textContent = reverseText(el.value);
+    w.querySelector('button').onclick = function () {
+      el.value = reverseText(el.value);
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+      checkCap(el);
+    };
+    if (el.nextSibling) el.parentElement.insertBefore(w, el.nextSibling); else el.parentElement.appendChild(w);
+  }
+  var capTimer = null;
+  function isCapField(t) { return t && t.id && (/^body-img-cap-\d+$/.test(t.id) || t.id === 'a-img-cap'); }
+  document.addEventListener('input', function (e) {
+    if (!isCapField(e.target)) return;
+    var el = e.target;
+    var w = el.parentElement && el.parentElement.querySelector('.bimg-warn[data-for="' + el.id + '"]');
+    if (w) w.querySelector('b').textContent = reverseText(el.value);
+    clearTimeout(capTimer); capTimer = setTimeout(function () { checkCap(el); }, 700);
+  }, true);
+  document.addEventListener('change', function (e) { if (isCapField(e.target)) checkCap(e.target); }, true);
+  // אחרי טעינת כתבה לעריכה — בדיקה של כל הכיתובים
+  function scanCaps() { for (var i = 1; i <= 10; i++) { var el = $('body-img-cap-' + i); if (el && el.value) checkCap(el); } }
+  window.spCheckCaptions = scanCaps;
 
   function init() { mount(); }
   if (document.readyState === 'complete' || document.readyState === 'interactive') init();
