@@ -1025,7 +1025,7 @@ function buildCarSeoBlock(c, allCars) {
   const cur = c.__cur || null; // עמוד של שנתון קודם: ההשוואה היא מול השנתון העדכני
   const olds = olderVersions(cur || c).filter(v => String(v.year) !== String(c.year));
   const changed = cur ? versionDiffHTML(c, cur, String(c.year), String(cur.year)) : olds.length ? versionDiffHTML(Object.assign({}, olds[0].snapshot, { year: olds[0].year }), c, String(olds[0].year), String(c.year)) : '';
-  const yearsHTML = (olds.length || cur) ? `<ul class="sp-cs-sim">${cur ? `<li><a href="/car/${esc(cur.slug)}/">${esc(carHeName(cur))} ${esc(cur.year)} (חדש)</a></li>` : ''}${olds.map(v => `<li><a href="/car/${esc(c.slug)}/${esc(v.year)}/">${esc(carHeName(c))} ${esc(v.year)}</a></li>`).join('')}</ul>` : '';
+  const yearsHTML = (olds.length || cur) ? `<ul class="sp-cs-sim">${cur ? `<li><a href="/car/${esc(cur.slug)}/">${esc(carHeName(cur))} ${esc(cur.year)} (חדש)</a></li>` : ''}${olds.map(v => `<li><a href="/car/${esc((cur || c).slug)}/${esc(v.year)}/">${esc(carHeName(c))} ${esc(genRange(v))}${v.generation ? ` (${esc(v.generation)})` : ''}</a></li>`).join('')}</ul>` : '';
   const history = (cur ? sec(`מה השתנה ב-${cur.year}`, changed) : olds.length ? sec(`מה השתנה מ-${olds[0].year} ל-${c.year}`, changed) : '') + sec(cur ? 'שנתונים נוספים' : 'שנתונים קודמים', yearsHTML);
   const discNote = notNewC(c) ? `<p class="sp-carseo-lead"><b>הרכב אינו משווק כרכב חדש.</b> המידע נשמר לטובת מי שמחפש אותו כרכב יד שנייה. חלופות עדכניות: בדגמים הדומים ובהשוואות למטה.</p>` : '';
   if (!inner && !simHTML && !history) return '';
@@ -1314,7 +1314,7 @@ let CAR_VERSIONS = new Map(); // car_id → [{ year, snapshot, replaced_at }], �
 async function fetchCarVersions(supabase) {
   const map = new Map();
   try {
-    const { data, error } = await supabase.from('car_versions').select('car_id,year,snapshot,replaced_at').order('year', { ascending: false });
+    const { data, error } = await supabase.from('car_versions').select('*').order('year', { ascending: false });
     if (error) { console.warn('⚠️ car_versions לא נקראה (אולי הטבלה עוד לא נוצרה):', error.message); return map; }
     for (const v of data || []) { if (!v || !v.snapshot || !v.year) continue; if (!map.has(v.car_id)) map.set(v.car_id, []); map.get(v.car_id).push(v); }
   } catch (e) { console.warn('⚠️ car_versions לא נקראה:', e.message || e); }
@@ -1324,16 +1324,27 @@ function olderVersions(c) { return (CAR_VERSIONS.get(c.id) || []).filter(v => Nu
 /* "לא משווק כחדש": דגם שסומן כך באדמין, או עמוד של שנתון קודם */
 function notNewC(c) { return !!(c && (c.discontinued || c.__notNew)); }
 /* שנתון קודם כאובייקט רכב מלא (לעמוד /car/{slug}/{year}/). __cur = הדגם הנוכחי */
+/* טווח השנים של דור (year_from–year), למשל "2020-2025". בלי year_from = שנה אחת */
+function genRange(v) { const a = Number(v.year_from), b = Number(v.year); return a && a < b ? `${a}-${b}` : String(b); }
 function yearCarOf(c, v) {
-  return Object.assign({}, v.snapshot, { id: c.id, slug: c.slug, year: v.year, brand: (v.snapshot && v.snapshot.brand) || c.brand, model: (v.snapshot && v.snapshot.model) || c.model,
+  return Object.assign({}, v.snapshot, { __yearLabel: genRange(v), __gen: v.generation || null, id: c.id, slug: c.slug, year: v.year, brand: (v.snapshot && v.snapshot.brand) || c.brand, model: (v.snapshot && v.snapshot.model) || c.model,
     deleted: false, discontinued: false, old_slugs: [], __notNew: true, __cur: c });
 }
 /* בורר השנתון (כמו באוטו): רק לדגם שיש לו שנתונים קודמים. הנוכחי למעלה, "| חדש" אם עדיין משווק */
 function carYears(c, curYear) {
   const olds = olderVersions(c);
   if (!olds.length) return null;
-  return [{ y: c.year, href: `/car/${c.slug}/`, isNew: !c.discontinued, cur: String(curYear) === String(c.year) }]
-    .concat(olds.map(v => ({ y: v.year, href: `/car/${c.slug}/${v.year}/`, isNew: false, cur: String(curYear) === String(v.year) })));
+  /* כל שנה בטווח הדור מופיעה בבורר (2025, 2024 ... 2020), וכולן מובילות לעמוד של אותו דור */
+  const out = [{ y: c.year, href: `/car/${c.slug}/`, isNew: !c.discontinued, cur: String(curYear) === String(c.year) }];
+  const seen = new Set([Number(c.year)]);
+  for (const v of olds) {
+    const top = Number(v.year), from = Math.max(Number(v.year_from) || top, top - 30);
+    for (let y = top; y >= from; y--) {
+      if (seen.has(y)) continue; seen.add(y);
+      out.push({ y, href: `/car/${c.slug}/${v.year}/`, isNew: false, cur: y === top && String(curYear) === String(v.year), label: y === top ? genRange(v) : null, gen: v.generation || null });
+    }
+  }
+  return out;
 }
 function eqItems(c) {
   const g = (c && c.equipment && Array.isArray(c.equipment.groups)) ? c.equipment.groups : [];
@@ -1910,8 +1921,8 @@ function renderCarBodyHTML(c, allCars) {
 function hydrateTemplateForCar(template, c, allCars) {
   let html = template;
   const cur = c.__cur || null; // שנתון קודם: עמוד ייעודי לחיפוש ("קיה נירו 2025"), לא מופיע ברשימות המאגר
-  const pageTitle = cur ? `${carHeName(c)} ${c.year} יד שנייה: מפרט ומחיר כחדש | ספידומטר` : (c.meta_title || `${c.brand} ${c.model} ${c.year} | ספידומטר`);
-  const pageDesc = cur ? `${carHeName(c)} ${c.year}: מפרט מלא, גרסאות ומחיר כחדש בשנת ${c.year}, ומה השתנה בשנתון ${cur.year}. הרכב אינו משווק כרכב חדש.`.slice(0, 158)
+  const pageTitle = cur ? `${carHeName(c)} ${c.__yearLabel || c.year} יד שנייה${c.__gen ? ` (${c.__gen})` : ''}: מפרט ומחיר כחדש | ספידומטר` : (c.meta_title || `${c.brand} ${c.model} ${c.year} | ספידומטר`);
+  const pageDesc = cur ? `${carHeName(c)} ${c.__yearLabel || c.year}${c.__gen ? ` (${c.__gen})` : ''}: מפרט מלא, גרסאות ומחיר כחדש, ומה השתנה בשנתון ${cur.year}. הרכב אינו משווק כרכב חדש.`.slice(0, 158)
     : (c.meta_description || plainTextExcerpt(c.description || '') || pageTitle);
   const canonicalUrl = cur ? `${SITE}/car/${c.slug}/${c.year}/` : `${SITE}/car/${c.slug}/`;
   const years = carYears(cur || c, c.year);
@@ -1935,7 +1946,7 @@ function hydrateTemplateForCar(template, c, allCars) {
   html = html.replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">');
   html = html.replace(
     '<span id="breadcrumb-name">טוען...</span>',
-    `<span id="breadcrumb-name">${esc(`${c.brand} ${c.model} ${c.year}`)}</span>`
+    `<span id="breadcrumb-name">${esc(`${c.brand} ${c.model} ${c.__yearLabel || c.year}`)}</span>`
   );
   /* בורר השנתון והנתונים של השנתון הקודם — לקוד העמוד בדפדפן (car.html) */
   if (years || cur) {

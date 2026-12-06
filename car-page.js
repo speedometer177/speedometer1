@@ -316,7 +316,8 @@
     if (!Array.isArray(years) || years.length < 2) return '';
     const cur = years.find(o => o.cur) || years[0];
     const lab = o => '<bdi>' + esc(o.y) + '</bdi>' + (o.isNew ? ' | חדש' : '');
-    return '<details class="cp-years"><summary aria-label="בחירת שנתון"><span>' + lab(cur) + '</span>' +
+    const top = o => '<bdi>' + esc(o.label || o.y) + '</bdi>' + (o.isNew ? ' | חדש' : '') + (o.gen ? ' · ' + esc(o.gen) : ''); // בכפתור: טווח הדור, "2020-2025 · דור 2"
+    return '<details class="cp-years"><summary aria-label="בחירת שנתון"><span>' + top(cur) + '</span>' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>' +
       '<ul>' + years.map(o => '<li><a href="' + esc(o.href) + '"' + (o.cur ? ' aria-current="page"' : '') + '>' + lab(o) + '</a></li>').join('') + '</ul></details>';
   }
@@ -365,7 +366,7 @@
           (trims.length > 1 ? '<button type="button" class="cp-peek" data-trim-next aria-label="לרמת הגימור הבאה">' + (main ? '<span class="cp-peek-img">' + frame(main, '', false) + '</span>' : '') + '<span class="cp-peek-btn">' + ICO.next + '</span></button>' : '') +
         '</div>' +
         yearSwitch(c, opts.years || c.__years) +
-        '<h1 class="cp-h1">' + esc(heTitle(c, bn)) + (c.year ? ' <span class="cx-num">' + esc(c.year) + '</span>' : '') + (c.__notNew ? ' יד שנייה' : '') + '</h1>' +
+        '<h1 class="cp-h1">' + esc(heTitle(c, bn)) + (c.year ? ' <span class="cx-num">' + esc(c.__yearLabel || c.year) + '</span>' : '') + (c.__notNew ? ' יד שנייה' : '') + (c.__gen ? ' <small class="cp-gen">· ' + esc(c.__gen) + '</small>' : '') + '</h1>' +
         '<div class="cp-price">' + (p ? '<small>החל מ-</small><b class="cx-num" id="cp-price">' + p + '</b>' : (notNew(c) ? '<small>' + NOT_NEW + '</small>' + (wasNew(c, m) ? '<small class="cp-was">· ' + wasNew(c, m) + '</small>' : '') : '<small>מחיר טרם פורסם</small>')) + '</div>' +
         '<dl class="cp-specs" id="cp-specs">' + specsHTML(m) + '</dl>' +
         sharePanel(c, full) +

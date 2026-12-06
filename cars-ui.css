@@ -1685,7 +1685,8 @@ html.fs-lock{overflow:hidden}
 .cp-years>summary svg{transition:transform .2s}
 .cp-years[open]>summary svg{transform:rotate(180deg)}
 .cp-years>summary:focus-visible{outline:2px solid var(--accent,#e30613);outline-offset:2px}
-.cp-years ul{position:absolute;top:calc(100% + 6px);inset-inline-start:0;width:max-content;min-width:100%;margin:0;padding:6px 0;list-style:none;background:#fff;border:1.5px solid var(--ink);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.12)}
+/* הרשימה נפתחת בתוך הזרימה (לא צפה): .cp חותך כל מה שיוצא ממנו */
+.cp-years ul{position:relative;margin-top:6px !important;max-height:260px;overflow-y:auto;width:max-content;min-width:100%;margin:0;padding:6px 0;list-style:none;background:#fff;border:1.5px solid var(--ink);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.12)}
 .cp-years a{display:block;padding:7px 16px;color:var(--ink);text-decoration:none;font-size:.92rem;white-space:nowrap}
 .cp-years a:hover{background:rgba(0,0,0,.05)}
 .cp-years a[aria-current]{font-weight:700}
