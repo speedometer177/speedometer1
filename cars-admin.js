@@ -1740,7 +1740,8 @@
     if (!carId || newYear == null || newYear === '') return true;
     const { data: car, error } = await client.from('cars').select('*').eq('id', carId).single();
     if (error || !car) return true;
-    if (car.year == null || Number(car.year) === Number(newYear)) return true;
+    /* רק מעבר לשנתון חדש יותר שומר את הישן. תיקון שנה כלפי מטה (למשל 2027 → 2026) הוא תיקון טעות, לא דור */
+    if (car.year == null || Number(newYear) <= Number(car.year)) return true;
     const snap = Object.assign({}, car); ['id', 'views', 'created_at', 'updated_at', 'deleted', 'old_slugs'].forEach(function (k) { delete snap[k]; });
     /* הדור שיוצא מהשוק: מאיזו שנה שווק (לבורר השנים) ושם הדור, לא חובה */
     /* הדור שיוצא (הנתונים שהיו באתר עד עכשיו): הטווח שלו מהשדות "הדור הקודם" בטופס העדכון */
