@@ -2218,11 +2218,7 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
                 </div>
                 <div class="spec-admin-row">
                   <div class="spec-admin-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>סגמנט</span></div>
-                  <select id="spec-segment">
-                    <option value="">בחר סגמנט</option>
-                    <option>מיני-עירוני (A)</option><option>עירוני (B)</option><option>קומפקטי (C)</option><option>משפחתי (D)</option><option>מנהלים (E)</option><option>יוקרה (F)</option>
-                    <option>SUV קומפקטי</option><option>SUV בינוני</option><option>SUV גדול</option><option>קרוסאובר</option><option>פיקאפ</option><option>מינוון</option>
-                  </select>
+                  <input type="text" id="spec-segment" list="spec-segment-list" dir="rtl" autocomplete="off" placeholder="בחר מהרשימה או הקלד חופשי"><datalist id="spec-segment-list"><option value="מיני-עירוני (A)"><option value="עירוני (B)"><option value="קומפקטי (C)"><option value="משפחתי (D)"><option value="מנהלים (E)"><option value="יוקרה (F)"><option value="האצ'בק"><option value="סדאן"><option value="סטיישן"><option value="ליפטבק / פסטבק"><option value="קופה"><option value="קבריולט / גג נפתח"><option value="ספורט"><option value="SUV מיני"><option value="SUV קומפקטי"><option value="SUV בינוני"><option value="SUV גדול"><option value="SUV יוקרה"><option value="SUV קופה"><option value="קרוסאובר"><option value="רכב שטח"><option value="פיקאפ"><option value="מינוון"><option value="MPV / מיניוואן"><option value="מסחרית נוסעים"><option value="מסחרית / ואן"></datalist>
                 </div>
                 <div class="spec-admin-row">
                   <div class="spec-admin-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>מחיר (₪)</span></div>
@@ -2249,6 +2245,9 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
                     <option value="היברידי">היברידי</option>
                     <option value="חשמלי">חשמלי</option>
                     <option value="PHEV">PHEV</option>
+                    <option value="EREV">EREV (חשמלי עם מאריך טווח)</option>
+                    <option value="היברידי מתון">היברידי מתון (MHEV)</option>
+                    <option value="מימן">מימן</option>
                   </select>
                 </div>
                 <div class="spec-admin-row">
@@ -2265,11 +2264,7 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
                 </div>
                 <div class="spec-admin-row" id="spec-gearbox-row">
                   <div class="spec-admin-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h10M12 7V5M12 19v-2M8 7V5M16 7V5"/></svg><span>תיבת הילוכים</span></div>
-                  <select id="spec-gearbox">
-                    <option value="">בחר תיבה</option>
-                    <option>ידנית 5 הילוכים</option><option>ידנית 6 הילוכים</option>
-                    <option>אוטומטית 6 הילוכים</option><option>אוטומטית 7 הילוכים</option><option>אוטומטית 8 הילוכים</option><option>אוטומטית 9 הילוכים</option><option>CVT</option><option>DSG 7</option><option>DSG 8</option>
-                  </select>
+                  <input type="text" id="spec-gearbox" list="spec-gearbox-list" dir="rtl" autocomplete="off" placeholder="בחר מהרשימה או הקלד חופשי"><datalist id="spec-gearbox-list"><option value="ידנית 5 הילוכים"><option value="ידנית 6 הילוכים"><option value="אוטומטית 4 הילוכים"><option value="אוטומטית 5 הילוכים"><option value="אוטומטית 6 הילוכים"><option value="אוטומטית 7 הילוכים"><option value="אוטומטית 8 הילוכים"><option value="אוטומטית 9 הילוכים"><option value="אוטומטית 10 הילוכים"><option value="CVT"><option value="e-CVT"><option value="DSG 6"><option value="DSG 7"><option value="DSG 8"><option value="כפולת מצמדים 6 הילוכים"><option value="כפולת מצמדים 7 הילוכים"><option value="כפולת מצמדים 8 הילוכים"><option value="רובוטית"><option value="DHT (תיבה היברידית ייעודית)"><option value="חד-הילוכית"></datalist>
                 </div>
                 <div class="spec-admin-row">
                   <div class="spec-admin-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg><span>מהירות מירבית (קמ"ש)</span></div>
@@ -2308,6 +2303,13 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
                     <option value="0">0 — אפס פליטות (חשמלי)</option>
                   </select>
                 </div>
+              </div>
+
+              <!-- EXTRA FIELDS (free) -->
+              <div class="spec-admin-section-title">➕ שדות נוספים</div>
+              <div class="form-group" style="margin-top:4px;">
+                <textarea id="spec-extra" rows="4" dir="rtl" placeholder="שורה לכל שדה, בפורמט  שם: ערך&#10;הנעה: קדמית&#10;מקומות ישיבה: 9&#10;אורך: 5.33 מ'" style="min-height:96px;font-size:15px;line-height:1.6;"></textarea>
+                <span class="form-hint">כל שדה שאין לו מקום קבוע בטופס. מוצג בכרטיס המפרט בכתבה, לפי הסדר.</span>
               </div>
 
               <!-- PROS & CONS -->
@@ -2410,49 +2412,59 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
         <div class="form-row full">
           <div class="form-group">
             <label>תמונות לגוף הכתבה (עד 10) — קישורי URL</label>
-            <div style="display:flex;flex-direction:column;gap:10px;">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-1" placeholder="קישור תמונה 1..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 1)">
-                <input type="text" id="body-img-cap-1" placeholder="כיתוב תמונה 1...">
+            <style id="bimg-style">.bimg-list{display:flex;flex-direction:column;gap:10px}.bimg-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--border,#e5e5e5);border-radius:12px;background:rgba(255,255,255,.55)}.bimg-num{width:26px;height:26px;border-radius:50%;background:#12141a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}.bimg-row .bimg-url{min-width:0}.bimg-row .bimg-file{max-width:220px;font-size:13px}.bimg-row .bimg-cap{grid-column:1/-1;width:100%;font-size:16px!important;line-height:1.5;padding:11px 14px!important;min-height:46px;direction:rtl;text-align:right;unicode-bidi:plaintext}.bimg-warn{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#b45309;background:#fff4e5;border:1px solid #f5b971;border-radius:8px;padding:6px 10px}.bimg-warn button{border:0;background:#b45309;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}@media (max-width:640px){.bimg-row{grid-template-columns:30px minmax(0,1fr)}.bimg-row .bimg-file{grid-column:2/-1;max-width:none}}body.dark-mode .bimg-row{background:var(--dm-surface,#1a1a1a);border-color:var(--dm-border,#2a2a2a)}</style><div class="bimg-list">
+              <div class="bimg-row">
+                <span class="bimg-num">1</span>
+                <input type="url" id="body-img-1" class="bimg-url" placeholder="קישור לתמונה 1"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 1)">
+                <input type="text" id="body-img-cap-1" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 1">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-2" placeholder="קישור תמונה 2..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 2)">
-                <input type="text" id="body-img-cap-2" placeholder="כיתוב תמונה 2...">
+              <div class="bimg-row">
+                <span class="bimg-num">2</span>
+                <input type="url" id="body-img-2" class="bimg-url" placeholder="קישור לתמונה 2"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 2)">
+                <input type="text" id="body-img-cap-2" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 2">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-3" placeholder="קישור תמונה 3..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 3)">
-                <input type="text" id="body-img-cap-3" placeholder="כיתוב תמונה 3...">
+              <div class="bimg-row">
+                <span class="bimg-num">3</span>
+                <input type="url" id="body-img-3" class="bimg-url" placeholder="קישור לתמונה 3"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 3)">
+                <input type="text" id="body-img-cap-3" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 3">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-4" placeholder="קישור תמונה 4..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 4)">
-                <input type="text" id="body-img-cap-4" placeholder="כיתוב תמונה 4...">
+              <div class="bimg-row">
+                <span class="bimg-num">4</span>
+                <input type="url" id="body-img-4" class="bimg-url" placeholder="קישור לתמונה 4"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 4)">
+                <input type="text" id="body-img-cap-4" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 4">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-5" placeholder="קישור תמונה 5..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 5)">
-                <input type="text" id="body-img-cap-5" placeholder="כיתוב תמונה 5...">
+              <div class="bimg-row">
+                <span class="bimg-num">5</span>
+                <input type="url" id="body-img-5" class="bimg-url" placeholder="קישור לתמונה 5"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 5)">
+                <input type="text" id="body-img-cap-5" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 5">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-6" placeholder="קישור תמונה 6..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 6)">
-                <input type="text" id="body-img-cap-6" placeholder="כיתוב תמונה 6...">
+              <div class="bimg-row">
+                <span class="bimg-num">6</span>
+                <input type="url" id="body-img-6" class="bimg-url" placeholder="קישור לתמונה 6"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 6)">
+                <input type="text" id="body-img-cap-6" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 6">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-7" placeholder="קישור תמונה 7..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 7)">
-                <input type="text" id="body-img-cap-7" placeholder="כיתוב תמונה 7...">
+              <div class="bimg-row">
+                <span class="bimg-num">7</span>
+                <input type="url" id="body-img-7" class="bimg-url" placeholder="קישור לתמונה 7"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 7)">
+                <input type="text" id="body-img-cap-7" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 7">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-8" placeholder="קישור תמונה 8..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 8)">
-                <input type="text" id="body-img-cap-8" placeholder="כיתוב תמונה 8...">
+              <div class="bimg-row">
+                <span class="bimg-num">8</span>
+                <input type="url" id="body-img-8" class="bimg-url" placeholder="קישור לתמונה 8"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 8)">
+                <input type="text" id="body-img-cap-8" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 8">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-9" placeholder="קישור תמונה 9..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 9)">
-                <input type="text" id="body-img-cap-9" placeholder="כיתוב תמונה 9...">
+              <div class="bimg-row">
+                <span class="bimg-num">9</span>
+                <input type="url" id="body-img-9" class="bimg-url" placeholder="קישור לתמונה 9"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 9)">
+                <input type="text" id="body-img-cap-9" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 9">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
-                <input type="url" id="body-img-10" placeholder="קישור תמונה 10..."><input type="file" accept="image/*" onchange="handleBodyImgUpload(this, 10)">
-                <input type="text" id="body-img-cap-10" placeholder="כיתוב תמונה 10...">
+              <div class="bimg-row">
+                <span class="bimg-num">10</span>
+                <input type="url" id="body-img-10" class="bimg-url" placeholder="קישור לתמונה 10"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 10)">
+                <input type="text" id="body-img-cap-10" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 10">
               </div>
             </div>
-            <span class="form-hint">התמונות יוצגו בגוף הכתבה לפי הסדר, עם כיתוב מתחת לכל תמונה</span>
+            <span class="form-hint">התמונות יוצגו בגוף הכתבה לפי הסדר, עם הכיתוב מתחת לכל תמונה. כיתובים מקובץ Word נכנסים לכאן אוטומטית.</span>
           </div>
         </div>
         <div class="form-row">
@@ -2779,7 +2791,7 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
     </div>
     <nav class="footer-cars" aria-label="מאגר רכבים" style="border-top:1px solid rgba(255,255,255,0.12);margin-top:24px;padding-top:18px;">
       <h4 style="margin:0 0 10px;"><a href="/cars-list.html" style="color:#fff;">מאגר רכבים — מפרט, מחירים והשוואות</a></h4>
-      <div class="footer-cars-links" style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:0.8rem;"><!-- BUILD:CARS_FOOTER:START --><a href="/car/icaur-v27-reev/" style="color:rgba(255,255,255,0.75);">ICAUR V27 REEV 2026</a><a href="/car/baic-b30/" style="color:rgba(255,255,255,0.75);">BAIC B30 2026</a><a href="/car/koda-elroq/" style="color:rgba(255,255,255,0.75);">ŠKODA Elroq 2026</a><a href="/car/koda-enaqy-coup/" style="color:rgba(255,255,255,0.75);">ŠKODA Enaqy Coupé 2026</a><a href="/car/xpeng-l03/" style="color:rgba(255,255,255,0.75);">XPENG L03 2026</a><a href="/car/denza-z/" style="color:rgba(255,255,255,0.75);">DENZA Z 2027</a><a href="/car/chery-tiggo-9-pro-phev/" style="color:rgba(255,255,255,0.75);">Chery Tiggo 9 Pro PHEV 2026</a><a href="/car/denza-z9gt/" style="color:rgba(255,255,255,0.75);">DENZA Z9GT 2027</a><a href="/car/kia-ev5/" style="color:rgba(255,255,255,0.75);">Kia EV5 2026</a><a href="/car/denza-bao-5/" style="color:rgba(255,255,255,0.75);">DENZA BAO 5 2027</a><a href="/car/xpeng-p7/" style="color:rgba(255,255,255,0.75);">XPENG P7+ 2026</a><a href="/car/skoda-new-enyaq/" style="color:rgba(255,255,255,0.75);">SKODA New Enyaq 2026</a><a href="/car/byd-dolphin-g-dm-i-2026/" style="color:rgba(255,255,255,0.75);">BYD DOLPHIN G DM-i 2026</a><a href="/car/jaecoo-5-hybrid/" style="color:rgba(255,255,255,0.75);">JAECOO 5 HYBRID 2026</a><a href="/car/mazda-cx-6e/" style="color:rgba(255,255,255,0.75);">MAZDA CX-6e 2026</a><a href="/car/mercedes-benz-glc-electric/" style="color:rgba(255,255,255,0.75);">Mercedes-Benz GLC Electric 2026</a><!-- BUILD:CARS_FOOTER:END --></div>
+      <div class="footer-cars-links" style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:0.8rem;"><!-- BUILD:CARS_FOOTER:START --><a href="/car/mazda-cx-6e/" style="color:rgba(255,255,255,0.75);">MAZDA CX-6e 2026</a><a href="/car/mercedes-benz-glc-electric/" style="color:rgba(255,255,255,0.75);">Mercedes-Benz GLC Electric 2026</a><a href="/car/icaur-v27-reev/" style="color:rgba(255,255,255,0.75);">ICAUR V27 REEV 2026</a><a href="/car/koda-elroq/" style="color:rgba(255,255,255,0.75);">ŠKODA Elroq 2026</a><a href="/car/koda-enaqy-coup/" style="color:rgba(255,255,255,0.75);">ŠKODA Enaqy Coupé 2026</a><a href="/car/xpeng-l03/" style="color:rgba(255,255,255,0.75);">XPENG L03 2026</a><a href="/car/denza-z9gt/" style="color:rgba(255,255,255,0.75);">DENZA Z9GT 2027</a><a href="/car/chery-tiggo-9-pro-phev/" style="color:rgba(255,255,255,0.75);">Chery Tiggo 9 Pro PHEV 2026</a><a href="/car/kia-ev5/" style="color:rgba(255,255,255,0.75);">Kia EV5 2026</a><a href="/car/jaecoo-5-hybrid/" style="color:rgba(255,255,255,0.75);">JAECOO 5 HYBRID 2026</a><a href="/car/byd-dolphin-g-dm-i-2026/" style="color:rgba(255,255,255,0.75);">BYD DOLPHIN G DM-i 2026</a><a href="/car/baic-b30/" style="color:rgba(255,255,255,0.75);">BAIC B30 2026</a><a href="/car/denza-bao-5/" style="color:rgba(255,255,255,0.75);">DENZA BAO 5 2027</a><a href="/car/denza-z/" style="color:rgba(255,255,255,0.75);">DENZA Z 2027</a><a href="/car/skoda-new-enyaq/" style="color:rgba(255,255,255,0.75);">SKODA New Enyaq 2026</a><a href="/car/xpeng-p7/" style="color:rgba(255,255,255,0.75);">XPENG P7+ 2026</a><!-- BUILD:CARS_FOOTER:END --></div>
     </nav>
     <div class="footer-bottom">
       <span>© 2025 ספידומטר. כל הזכויות שמורות.</span>
@@ -2793,8 +2805,8 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
 
 <!-- סדר קריטי: app.js ראשון — האתר מצייר תוכן מיד גם אם ה-CDN של supabase איטי/חסום; הספרייה מתחברת כשתגיע -->
 <script src="/comparison.js" defer></script>
-<script src="/docx-import.js" defer></script>
-<script src="/app.js?v=20261130a" defer></script>
+<script src="/docx-import.js?v=20261206a" defer></script>
+<script src="/app.js?v=20261206a" defer></script>
 <script src="/ads.js" defer></script>
 <script src="/news.js?v=20261116a" defer></script>
 <script src="/cars-admin.js?v=20261116b" defer></script>
