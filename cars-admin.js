@@ -2242,18 +2242,24 @@
   const UPD_KEEP_ALWAYS = ['slug', 'brand', 'model', 'discontinued'];
   const UPD_KEEP_IF_SET = ['category', 'description', 'meta_title', 'meta_description', 'score', 'pros', 'cons', 'youtube_video_url', 'sales_rank', 'sales_units', 'sales_year'];
   const isEmptyVal = function (v) { return v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length); };
+  /* דור/שנתון חדש: התוכן שנכתב על הדור הקודם (תיאור, SEO, יתרונות/חסרונות, ציון, מכירות) לא עובר אליו.
+     הוא נשמר בעמוד השנתון הקודם, והחדש מקבל את מה שבמפרט החדש (או ריק) */
+  const UPD_RESET_ON_NEW_YEAR = ['description', 'meta_title', 'meta_description', 'score', 'pros', 'cons', 'youtube_video_url', 'sales_rank', 'sales_units', 'sales_year'];
+  function isNewerYear(car, ex) { return Number(ex.year) > 0 && car.year != null && Number(ex.year) > Number(car.year); }
   function mergeForUpdate(car, ex) {
     const out = {};
+    const newYear = isNewerYear(car, ex);
     ALL_FIELDS.forEach(function (f) {
       const k = f.key, oldV = car[k], newV = ex[k];
       if (UPD_KEEP_ALWAYS.indexOf(k) !== -1) out[k] = oldV;
+      else if (newYear && UPD_RESET_ON_NEW_YEAR.indexOf(k) !== -1) out[k] = isEmptyVal(newV) ? (Array.isArray(oldV) ? [] : null) : newV;
+      else if (newYear && k !== 'year') out[k] = newV; // דור חדש: כל נתוני המפרט מהמפרט החדש, בלי שאריות מהישן
       else if (k === 'year') out[k] = (Number(newV) > Number(oldV || 0)) ? Number(newV) : oldV; // שנתון חדש יותר מהמפרט = מעבר שנתון
       else if (UPD_KEEP_IF_SET.indexOf(k) !== -1) out[k] = isEmptyVal(oldV) ? newV : oldV;
       else out[k] = isEmptyVal(newV) ? oldV : newV;
     });
     /* מעבר שנתון: השנה שבכותרת ה-SEO מתעדכנת גם היא ("קיה נירו 2025 | ..." → "קיה נירו 2026 | ...") */
     if (car.year && out.year && Number(out.year) !== Number(car.year)) {
-      ['meta_title', 'meta_description'].forEach(function (k) { if (typeof out[k] === 'string') out[k] = out[k].replace(new RegExp('\\b' + car.year + '\\b', 'g'), String(out.year)); });
       /* מפרט של שנתון חדש = הדגם משווק שוב כחדש: המחיר חוזר לאתר. השנתון הקודם נשמר בהיסטוריה */
       out.discontinued = false;
     }
@@ -2348,13 +2354,17 @@
     const exTrims = Array.isArray(ex.trims) ? ex.trims.filter(function (t) { return t && t.name; }) : [];
     const exEq = ex.equipment && Array.isArray(ex.equipment.groups) && ex.equipment.groups.length ? ex.equipment : null;
     const carHl = Array.isArray(car.highlights) ? car.highlights : [];
-    const photos = (car.gallery_images || []).slice(); if (car.image_main && photos.indexOf(car.image_main) === -1) photos.unshift(car.image_main);
+    let photos = (car.gallery_images || []).slice(); if (car.image_main && photos.indexOf(car.image_main) === -1) photos.unshift(car.image_main);
+    /* דור חדש: התמונות של הדור הקודם נשארות בעמוד השנתון הקודם; לדור החדש — התמונות שהועלו עם המפרט */
+    const genPhotos = Array.isArray(draft.photo_urls) ? draft.photo_urls.filter(Boolean) : [];
+    const newGen = isNewerYear(car, ex);
+    if (newGen && genPhotos.length) photos = genPhotos.slice();
     currentFormState = {
       mode: 'update', carId: car.id, draftId: draft.id, olderYear: olderYear, carYear: car.year,
-      photos: photos, mainPhoto: car.image_main || photos[0] || null, cutout: car.image_cutout || null, colorImages: car.color_images || {},
-      trims: trimsToKgm(exTrims.length ? exTrims : car.trims),
-      equipment: JSON.parse(JSON.stringify(exEq || car.equipment || {})),
-      highlights: JSON.parse(JSON.stringify(carHl.length ? carHl : (ex.highlights || []))),
+      photos: photos, mainPhoto: newGen && genPhotos.length ? photos[0] : (car.image_main || photos[0] || null), cutout: newGen ? null : (car.image_cutout || null), colorImages: newGen ? {} : (car.color_images || {}),
+      trims: trimsToKgm(exTrims.length ? exTrims : (newGen ? [] : car.trims)),
+      equipment: JSON.parse(JSON.stringify(exEq || (newGen ? {} : car.equipment) || {})),
+      highlights: JSON.parse(JSON.stringify(newGen ? (ex.highlights || []) : (carHl.length ? carHl : (ex.highlights || [])))),
       verification: draftVerifications[draft.id],
     };
     renderCarForm('update', merged, draftVerifications[draft.id]);
