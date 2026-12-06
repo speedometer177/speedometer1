@@ -43,7 +43,7 @@ import { createClient } from '@supabase/supabase-js';
 import { readFile, writeFile, mkdir, rm, readdir } from 'fs/promises';
 import path from 'path';
 import vm from 'vm';
-import { readFileSync } from 'fs';
+import { readFileSync, readdirSync } from 'fs';
 
 // מבחן השוואתי: אותה פונקציית רינדור בדיוק כמו בדפדפן (comparison.js בשורש הריפו).
 // נטען דרך vm ולא require, כי package.json מוגדר "type":"module" ו-comparison.js הוא סקריפט דפדפן רגיל.
@@ -1179,12 +1179,21 @@ function comparePairs(cars) {
   /* השוואות קבועות: דפים שגוגל כבר מכיר ומדרג (נובמבר 2026). נשמרים תמיד, כל עוד שני הדגמים קיימים במאגר,
      גם אם דגם חדש שנוסף קרוב יותר במחיר ודוחק אותם מהבחירה האוטומטית. הכתובת נשארת זהה לכתובת המקורית. */
   const bySlug = new Map(cars.map(c => [c.slug, c]));
-  for (const [s1, s2] of PINNED_COMPARE_PAIRS) {
+  for (const [s1, s2] of [...PINNED_COMPARE_PAIRS, ...existingComparePairs(bySlug)]) {
     const a = bySlug.get(s1), b = bySlug.get(s2); if (!a || !b) continue;
     const [x, y] = [a, b].sort((m, n) => String(m.slug).localeCompare(String(n.slug))); const k = `${x.slug}-vs-${y.slug}`;
     if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y }); }
   }
   return pairs;
+}
+/* השוואות שכבר קיימות באתר (מהבנייה הקודמת) נשמרות תמיד, כל עוד שני הדגמים במאגר: כך השוואה שגוגל כבר מכיר
+   לא נעלמת כשמחיר משתנה או כשנוסף מתחרה קרוב יותר. התוצאה: מספר ההשוואות רק גדל. נקרא לפני שהתיקייה נמחקת ונבנית מחדש. */
+function existingComparePairs(bySlug) {
+  let dirs = [];
+  try { dirs = readdirSync(COMPARE_OUT_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name); } catch (e) { return []; }
+  const out = [];
+  for (const k of dirs) { const i = k.indexOf('-vs-'); if (i < 1) continue; const a = k.slice(0, i), b = k.slice(i + 4); if (bySlug.has(a) && bySlug.has(b)) out.push([a, b]); }
+  return out;
 }
 const PINNED_COMPARE_PAIRS = [
   ['kia-sportage-hybrid', 'toyota-corolla-cross'], ['byd-atto3', 'toyota-chr'], ['kia-sportage-hybrid', 'subaru-crosstrek'], ['mg-hs-hybrid', 'seat-arona'],
