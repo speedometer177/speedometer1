@@ -68,6 +68,7 @@
       { key: 'brand', label: 'יצרן *', type: 'text', required: true },
       { key: 'model', label: 'דגם *', type: 'text', required: true },
       { key: 'year', label: 'שנה *', type: 'number', required: true },
+      { key: 'year_from', label: 'הדור הזה שווק משנת', type: 'number', fromDraft: false, hint: 'לבורר השנים: דגם 2027 שהדור שלו התחיל ב-2026 → 2026. ריק = שנה אחת' },
       { key: 'category', label: 'קטגוריה/סגמנט', type: 'text', placeholder: "לדוגמה: קרוסאובר קומפקטי" },
       { key: 'slug', label: 'כתובת URL (slug) *', type: 'text', required: true, placeholder: 'brand-model', hint: 'אותיות אנגליות קטנות ומקפים בלבד' },
       { key: 'discontinued', label: 'סטטוס בישראל', type: 'select', fromDraft: false,
@@ -1742,13 +1743,9 @@
     if (car.year == null || Number(car.year) === Number(newYear)) return true;
     const snap = Object.assign({}, car); ['id', 'views', 'created_at', 'updated_at', 'deleted', 'old_slugs'].forEach(function (k) { delete snap[k]; });
     /* הדור שיוצא מהשוק: מאיזו שנה שווק (לבורר השנים) ושם הדור, לא חובה */
-    let yFrom = Number(car.year), gName = null;
-    if (Number(newYear) > Number(car.year)) {
-      const a = prompt('השנתון ' + car.year + ' עובר להיסטוריה וייקבל עמוד משלו.\nמאיזו שנה שווק הדור הזה? (למשל 2020). אם רק שנה אחת, השאר ' + car.year + '.', String(car.year));
-      if (a && Number(a) >= 1950 && Number(a) <= Number(car.year)) yFrom = Number(a);
-      const b = prompt('שם הדור (לא חובה, למשל "דור 2"):', '');
-      if (b && b.trim()) gName = b.trim();
-    }
+    /* הדור שיוצא (הנתונים שהיו באתר עד עכשיו): הטווח שלו מהשדות "הדור הקודם" בטופס העדכון */
+    let yFrom = Number(car.year_from) || Number(car.year), gName = null;
+    if (document.getElementById('car-gen-from')) { const g = readGenInputs(car.year); yFrom = g.year_from; gName = g.generation; }
     const { error: e2 } = await client.from('car_versions').upsert({ car_id: car.id, year: car.year, year_from: yFrom, generation: gName, snapshot: snap, replaced_at: new Date().toISOString() }, { onConflict: 'car_id,year' });
     if (!e2) return true;
     if (/car_versions|relation|does not exist|schema cache/i.test(e2.message || '')) return true; // הטבלה עוד לא נוצרה — ממשיכים כמו קודם
@@ -2370,6 +2367,9 @@
     renderCarForm('update', merged, draftVerifications[draft.id]);
     const host = document.getElementById('cars-form-host');
     const eqTxt = exEq ? exEq.groups.length + ' קבוצות' + (exEq.packages && exEq.packages.length ? ' + ' + exEq.packages.length + ' חבילות' : '') : '';
+    if (host && host.firstChild && newGen) host.firstChild.insertAdjacentHTML('afterend',
+      '<div class="form-block" id="car-prevgen"><h3>📅 הדור הקודם עובר לעמוד משלו</h3><div style="font-size:0.8rem;line-height:1.6;">הנתונים שיש היום באתר (שנתון ' + car.year + ') יישמרו כעמוד נפרד <span dir="ltr">/car/' + escapeAttr(car.slug) + '/' + car.year + '/</span> עם "יד שנייה" בכותרת. כאן קובעים את הטווח של <b>הדור הקודם בלבד</b>. את הטווח של הדור החדש קובעים בשדה "הדור הזה שווק משנת" בטופס למטה.</div>' +
+      genInputsHtml(car.year, Number(car.year_from) || car.year, '') + '</div>');
     if (host && host.firstChild) host.firstChild.insertAdjacentHTML('afterend', olderYear
       ? '<div class="form-block" id="car-update-diff"><h3>📅 שנתון קודם: ' + escapeAttr(car.brand + ' ' + car.model + ' ' + olderYear) + '</h3><div style="font-size:0.8rem;line-height:1.6;">המפרט הזה של שנתון ' + olderYear + ', והדגם באתר הוא ' + car.year + '. השמירה <b>לא משנה</b> את הדגם הנוכחי: השנתון יישמר כשנתון קודם, יקבל עמוד ייעודי לחיפוש בגוגל (<span dir="ltr">/car/' + escapeAttr(car.slug) + '/' + olderYear + '/</span>), "יד שנייה" בכותרת, ובשורת המחיר "הרכב אינו משווק כרכב חדש" עם המחיר כחדש. במאגר הוא לא יופיע ככרטיס נפרד, רק בבורר השנתונים בעמוד הדגם.</div>' + genInputsHtml(olderYear, olderYear, '') + '</div>'
       : updateDiffHtml(car, merged, ex, exTrims.length, eqTxt));

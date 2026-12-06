@@ -1335,8 +1335,10 @@ function carYears(c, curYear) {
   const olds = olderVersions(c);
   if (!olds.length) return null;
   /* כל שנה בטווח הדור מופיעה בבורר (2025, 2024 ... 2020), וכולן מובילות לעמוד של אותו דור */
-  const out = [{ y: c.year, href: `/car/${c.slug}/`, isNew: !c.discontinued, cur: String(curYear) === String(c.year) }];
-  const seen = new Set([Number(c.year)]);
+  /* הדור הנוכחי: מ-year_from עד year (דגם 2027 שהדור שלו התחיל ב-2026 → 2027 | חדש, 2026 | חדש), כולם לעמוד הדגם */
+  const cTop = Number(c.year), cFrom = Math.max(Math.min(Number(c.year_from) || cTop, cTop), cTop - 30);
+  const out = [], seen = new Set();
+  for (let y = cTop; y >= cFrom; y--) { seen.add(y); out.push({ y, href: `/car/${c.slug}/`, isNew: !c.discontinued, cur: y === cTop && String(curYear) === String(c.year), label: y === cTop && cFrom < cTop ? `${cFrom}-${cTop}` : null }); }
   for (const v of olds) {
     const top = Number(v.year), from = Math.max(Number(v.year_from) || top, top - 30);
     for (let y = top; y >= from; y--) {
