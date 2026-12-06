@@ -70,6 +70,9 @@
       { key: 'year', label: 'שנה *', type: 'number', required: true },
       { key: 'category', label: 'קטגוריה/סגמנט', type: 'text', placeholder: "לדוגמה: קרוסאובר קומפקטי" },
       { key: 'slug', label: 'כתובת URL (slug) *', type: 'text', required: true, placeholder: 'brand-model', hint: 'אותיות אנגליות קטנות ומקפים בלבד' },
+      { key: 'discontinued', label: 'סטטוס בישראל', type: 'select', fromDraft: false,
+        options: [['false', 'משווק כרכב חדש'], ['true', 'אינו משווק כרכב חדש']],
+        hint: 'דגם שאינו משווק כחדש לא נמחק: העמוד, הכתובת וההשוואות נשארים, בלי מחיר ועם הכיתוב "הרכב אינו משווק כרכב חדש"' },
     ]},
     { title: 'מחיר ומקור', fields: [
       { key: 'price', label: 'מחיר בסיס (₪)', type: 'number', hint: 'ריק = יוצג "מחיר טרם פורסם"' },
@@ -228,6 +231,7 @@
   function slugify(brand, model, year) {
     /* 16.11.2026: כתובת בלי שנה (/car/toyota-chr/) — אותה כתובת נשארת כשהדגם מתעדכן לשנתון הבא */
     const base = (String(brand || '') + '-' + String(model || ''))
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // Š→S, é→e: אחרת "ŠKODA" הופך ל-"koda"
       .toLowerCase()
       .replace(/[^a-z0-9\s-]/g, '')
       .trim()
@@ -1522,6 +1526,7 @@
     try {
       if (s.kind === 'car') {
         patch.gallery_images = s.photos.slice();
+        if (!(await snapshotBeforeYearChange(client, s.id, patch.year))) throw new Error('השמירה בוטלה');
         const { error } = await client.from('cars').update(patch).eq('id', s.id);
         if (error) throw new Error(error.message);
         const c = (_allCarsCache || []).filter(function (x) { return x.id === s.id; })[0];
@@ -1719,10 +1724,65 @@
   }
   // שמירה של רכב חדש מטיוטה — משותף לטופס העריכה ולפרסום הישיר
   // מחיר 0 = אין מחיר (אחרת נכנס לנתונים המובנים לגוגל כ"מחיר 0 ₪")
+  /* סטטוס "הופסק": הטופס מחזיר 'true'/'false' כטקסט, במאגר זה boolean. תאריך ההפסקה נרשם פעם אחת. */
+  function normDiscontinued(v, prevCar) {
+    if (!v || !('discontinued' in v)) return v;
+    const on = v.discontinued === true || v.discontinued === 'true';
+    v.discontinued = on;
+    if (on && !(prevCar && prevCar.discontinued_at)) v.discontinued_at = new Date().toISOString().slice(0, 10);
+    if (!on) v.discontinued_at = null;
+    return v;
+  }
+  /* היסטוריית שנתונים (07.12.2026): לפני שרכב קיים עובר לשנתון אחר, נשמר צילום מלא של השנתון הקודם
+     בטבלה car_versions. העמוד מציג "מה השתנה" ודף ארכיון לשנתון הקודם. מחזיר false אם צריך לעצור את השמירה. */
+  async function snapshotBeforeYearChange(client, carId, newYear) {
+    if (!carId || newYear == null || newYear === '') return true;
+    const { data: car, error } = await client.from('cars').select('*').eq('id', carId).single();
+    if (error || !car) return true;
+    if (car.year == null || Number(car.year) === Number(newYear)) return true;
+    const snap = Object.assign({}, car); ['id', 'views', 'created_at', 'updated_at', 'deleted', 'old_slugs'].forEach(function (k) { delete snap[k]; });
+    const { error: e2 } = await client.from('car_versions').upsert({ car_id: car.id, year: car.year, snapshot: snap, replaced_at: new Date().toISOString() }, { onConflict: 'car_id,year' });
+    if (!e2) return true;
+    if (/car_versions|relation|does not exist|schema cache/i.test(e2.message || '')) return true; // הטבלה עוד לא נוצרה — ממשיכים כמו קודם
+    return confirm('שמירת השנתון הקודם (' + car.year + ') להיסטוריה נכשלה: ' + e2.message + '\n\nלהמשיך בכל זאת? השנתון הקודם לא יישמר.');
+  }
+  /* זיהוי כפילות לפני פרסום רכב חדש: אותה כתובת, או אותו יצרן ודגם תחת כתובת אחרת */
+  async function findExistingCar(client, values) {
+    const { data: bySlug } = await client.from('cars').select('id,slug,brand,model,year,deleted').eq('slug', values.slug).maybeSingle();
+    if (bySlug) return bySlug;
+    const nb = normTok(values.brand), nm = normTok(values.model);
+    if (!nb.length || !nm.length) return null;
+    const pool = (_allCarsCache && _allCarsCache.length) ? _allCarsCache : ((await client.from('cars').select('id,slug,brand,model,year,deleted')).data || []);
+    return pool.filter(function (c) {
+      const cb = normTok(c.brand), cm = normTok(c.model);
+      return cb.some(function (t) { return nb.indexOf(t) !== -1; }) && cm.length === nm.length && cm.every(function (t) { return nm.indexOf(t) !== -1; });
+    })[0] || null;
+  }
+  /* רכב שכבר קיים במאגר מתעדכן במקום להיווצר פעמיים: הטיוטה מקושרת אליו ונפתח טופס העדכון (ישן מול חדש) */
+  async function offerUpdateInstead(client, values, draftId) {
+    const ex = await findExistingCar(client, values);
+    if (!ex) return false;
+    const name = ex.brand + ' ' + ex.model + (ex.year ? ' ' + ex.year : '');
+    const msg = (ex.slug === values.slug ? 'הכתובת /car/' + ex.slug + '/ כבר שייכת ל-' + name + '.' : 'נראה שזה אותו דגם כמו ' + name + ' (/car/' + ex.slug + '/).') +
+      (ex.deleted ? ' הרכב הזה מסומן כמחוק.' : '') +
+      (values.year && ex.year && Number(values.year) < Number(ex.year)
+        ? '\n\nזה מפרט של שנתון קודם (' + values.year + '). אישור = לשמור אותו כשנתון קודם של הדגם: יקבל עמוד משלו (/car/' + ex.slug + '/' + values.year + '/) ויופיע בבורר השנתונים. הדגם הנוכחי (' + ex.year + ') לא משתנה.'
+        : '\n\nאישור = לעדכן את הדגם הקיים (מומלץ): הכתובת, הדירוג בגוגל וההשוואות נשמרים' + (values.year && ex.year && Number(values.year) !== Number(ex.year) ? ', והשנתון ' + ex.year + ' נשמר בהיסטוריה' : '') + '.') +
+      '\nביטול = לחזור לטופס ולשנות כתובת, אם זה באמת דגם נפרד.';
+    if (!confirm(msg)) return true;
+    const { error } = await client.from('car_drafts').update({ published_car_id: ex.id }).eq('id', draftId);
+    if (error) { alert('קישור הטיוטה לרכב הקיים נכשל: ' + error.message); return true; }
+    const { data: draft } = await client.from('car_drafts').select('*').eq('id', draftId).single();
+    if (typeof closeCarForm === 'function') { try { closeCarForm(); } catch (e) {} }
+    if (draft) await openUpdateForm(draft);
+    return true;
+  }
   function noZeroPrice(v) { ['price', 'price_top'].forEach(function (k) { if (v && (v[k] === 0 || v[k] === '0')) v[k] = null; }); return v; }
   async function insertCarFromDraft(values, draftId) {
     noZeroPrice(values);
+    normDiscontinued(values);
     const client = initCarsClient();
+    if (draftId && await offerUpdateInstead(client, values, draftId)) return null;
     values.date_added = new Date().toISOString().slice(0, 10);
     const { data: newCar, error } = await client.from('cars').insert(values).select().single();
     if (error) { alert('פרסום הרכב נכשל: ' + error.message + (error.message && error.message.indexOf('duplicate') !== -1 ? '\n\n(ייתכן שכתובת ה-URL הזו כבר בשימוש — בדוק/שנה את ה-slug)' : '')); return null; }
@@ -2171,7 +2231,7 @@
   // מעלים מפרט לרכב שכבר באתר → טיוטה מקושרת (car_drafts.published_car_id = הרכב, status = pending)
   // → אותו חילוץ ואותה בדיקה מול המקור → טופס עם השוואה "ישן ← חדש" → עדכון הרכב הקיים (לא רכב חדש).
   // כללי המיזוג: לא נוגעים בזהות ובכתובת, לא מוחקים עבודה ידנית, ונתוני המפרט מתעדכנים רק כשהמפרט נותן ערך.
-  const UPD_KEEP_ALWAYS = ['slug', 'brand', 'model', 'year'];
+  const UPD_KEEP_ALWAYS = ['slug', 'brand', 'model', 'discontinued'];
   const UPD_KEEP_IF_SET = ['category', 'description', 'meta_title', 'meta_description', 'score', 'pros', 'cons', 'youtube_video_url', 'sales_rank', 'sales_units', 'sales_year'];
   const isEmptyVal = function (v) { return v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length); };
   function mergeForUpdate(car, ex) {
@@ -2179,9 +2239,29 @@
     ALL_FIELDS.forEach(function (f) {
       const k = f.key, oldV = car[k], newV = ex[k];
       if (UPD_KEEP_ALWAYS.indexOf(k) !== -1) out[k] = oldV;
+      else if (k === 'year') out[k] = (Number(newV) > Number(oldV || 0)) ? Number(newV) : oldV; // שנתון חדש יותר מהמפרט = מעבר שנתון
       else if (UPD_KEEP_IF_SET.indexOf(k) !== -1) out[k] = isEmptyVal(oldV) ? newV : oldV;
       else out[k] = isEmptyVal(newV) ? oldV : newV;
     });
+    /* מעבר שנתון: השנה שבכותרת ה-SEO מתעדכנת גם היא ("קיה נירו 2025 | ..." → "קיה נירו 2026 | ...") */
+    if (car.year && out.year && Number(out.year) !== Number(car.year)) {
+      ['meta_title', 'meta_description'].forEach(function (k) { if (typeof out[k] === 'string') out[k] = out[k].replace(new RegExp('\\b' + car.year + '\\b', 'g'), String(out.year)); });
+      /* מפרט של שנתון חדש = הדגם משווק שוב כחדש: המחיר חוזר לאתר. השנתון הקודם נשמר בהיסטוריה */
+      out.discontinued = false;
+    }
+    return out;
+  }
+  /* ערכי טופס לשנתון קודם: הכל מהמפרט הישן. מהדגם הנוכחי רק הזהות (כתובת, יצרן, דגם) ושדות תוכן שהמפרט לא נותן */
+  function olderYearValues(car, ex) {
+    const out = {};
+    ALL_FIELDS.forEach(function (f) {
+      const k = f.key, oldV = car[k], newV = ex[k];
+      if (k === 'slug' || k === 'brand' || k === 'model') out[k] = oldV;
+      else if (k === 'discontinued') out[k] = false;
+      else if (k === 'category' || k === 'description' || k === 'importer' || k === 'country_of_origin') out[k] = isEmptyVal(newV) ? oldV : newV;
+      else out[k] = newV;
+    });
+    out.year = Number(ex.year);
     return out;
   }
   const normTok = function (s) { return String(s || '').toLowerCase().replace(/mercedes-benz/g, 'mercedes').split(/[^a-z0-9֐-׿]+/).filter(function (t) { return t.length > 1; }); };
@@ -2209,7 +2289,7 @@
     const warn = looksLikeOtherCar(car, ex)
       ? '<div style="background:#fdecea;color:#c0392b;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-weight:600;">⚠️ המפרט נראה של רכב אחר: במסמך כתוב "' + escapeAttr((ex.brand || '') + ' ' + (ex.model || '')) + '" והרכב באתר הוא "' + escapeAttr(car.brand + ' ' + car.model) + '". ודא שהעלית את הקובץ הנכון לפני העדכון.</div>' : '';
     return '<div class="form-block" id="car-update-diff"><h3>🔄 מה ישתנה ב-' + escapeAttr(car.brand + ' ' + car.model) + ' (' + rows.length + ')</h3>' + warn +
-      '<div style="font-size:0.74rem;color:var(--adm-muted);margin-bottom:8px;">הכתובת, השם, השנה, התמונות, הציון, היתרונות/חסרונות, התיאור וה-SEO נשמרים כמו שהם. נתון שלא מופיע במפרט לא נמחק. אפשר לערוך כל שדה בטופס לפני העדכון.</div>' +
+      '<div style="font-size:0.74rem;color:var(--adm-muted);margin-bottom:8px;">הכתובת, השם, התמונות, הציון, היתרונות/חסרונות, התיאור וה-SEO נשמרים כמו שהם. אם המפרט של שנתון חדש יותר, השנה מתעדכנת והשנתון הקודם נשמר בהיסטוריה של הדגם. נתון שלא מופיע במפרט לא נמחק. אפשר לערוך כל שדה בטופס לפני העדכון.</div>' +
       (rows.length ? '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.8rem;"><thead><tr><th style="text-align:right;padding:4px 8px;">שדה</th><th style="text-align:right;padding:4px 8px;">עכשיו באתר</th><th style="text-align:right;padding:4px 8px;">אחרי העדכון</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'
         : '<div class="adm-empty-state" style="padding:8px;">המפרט לא משנה אף נתון ברכב.</div>') + '</div>';
   }
@@ -2241,13 +2321,15 @@
     if (!car) { alert('הרכב שהטיוטה מעדכנת לא נמצא (אולי נמחק).'); return; }
     const ex = Object.assign({}, draft.extracted_data || {});
     ex.torque = exTorqueKgm(ex);
-    const merged = mergeForUpdate(car, ex);
+    /* מפרט של שנתון קודם (07.12.2026): לא נוגע בדגם הנוכחי. נשמר כשנתון קודם (car_versions) עם עמוד משלו */
+    const olderYear = Number(ex.year) && car.year && Number(ex.year) < Number(car.year) ? Number(ex.year) : null;
+    const merged = olderYear ? olderYearValues(car, ex) : mergeForUpdate(car, ex);
     const exTrims = Array.isArray(ex.trims) ? ex.trims.filter(function (t) { return t && t.name; }) : [];
     const exEq = ex.equipment && Array.isArray(ex.equipment.groups) && ex.equipment.groups.length ? ex.equipment : null;
     const carHl = Array.isArray(car.highlights) ? car.highlights : [];
     const photos = (car.gallery_images || []).slice(); if (car.image_main && photos.indexOf(car.image_main) === -1) photos.unshift(car.image_main);
     currentFormState = {
-      mode: 'update', carId: car.id, draftId: draft.id,
+      mode: 'update', carId: car.id, draftId: draft.id, olderYear: olderYear, carYear: car.year,
       photos: photos, mainPhoto: car.image_main || photos[0] || null, cutout: car.image_cutout || null, colorImages: car.color_images || {},
       trims: trimsToKgm(exTrims.length ? exTrims : car.trims),
       equipment: JSON.parse(JSON.stringify(exEq || car.equipment || {})),
@@ -2257,7 +2339,9 @@
     renderCarForm('update', merged, draftVerifications[draft.id]);
     const host = document.getElementById('cars-form-host');
     const eqTxt = exEq ? exEq.groups.length + ' קבוצות' + (exEq.packages && exEq.packages.length ? ' + ' + exEq.packages.length + ' חבילות' : '') : '';
-    if (host && host.firstChild) host.firstChild.insertAdjacentHTML('afterend', updateDiffHtml(car, merged, ex, exTrims.length, eqTxt));
+    if (host && host.firstChild) host.firstChild.insertAdjacentHTML('afterend', olderYear
+      ? '<div class="form-block" id="car-update-diff"><h3>📅 שנתון קודם: ' + escapeAttr(car.brand + ' ' + car.model + ' ' + olderYear) + '</h3><div style="font-size:0.8rem;line-height:1.6;">המפרט הזה של שנתון ' + olderYear + ', והדגם באתר הוא ' + car.year + '. השמירה <b>לא משנה</b> את הדגם הנוכחי: השנתון יישמר כשנתון קודם, יקבל עמוד ייעודי לחיפוש בגוגל (<span dir="ltr">/car/' + escapeAttr(car.slug) + '/' + olderYear + '/</span>), "יד שנייה" בכותרת, ובשורת המחיר "הרכב אינו משווק כרכב חדש" עם המחיר כחדש. במאגר הוא לא יופיע ככרטיס נפרד, רק בבורר השנתונים בעמוד הדגם.</div></div>'
+      : updateDiffHtml(car, merged, ex, exTrims.length, eqTxt));
     const slug = document.getElementById('car-f-slug');
     if (slug) { slug.readOnly = true; slug.style.opacity = '.6'; slug.title = 'בעדכון ממפרט הכתובת לא משתנה (שומר על הקישורים והדירוג בגוגל)'; }
   }
@@ -2353,6 +2437,10 @@
     }
 
     noZeroPrice(values);
+    normDiscontinued(values, currentFormState.carId ? (_allCarsCache || []).filter(function (c) { return c.id === currentFormState.carId; })[0] : null);
+    const asOlderYear = currentFormState.mode === 'update' && currentFormState.olderYear && Number(values.year) < Number(currentFormState.carYear);
+    if (!asOlderYear && (currentFormState.mode === 'edit' || currentFormState.mode === 'update') && !(await snapshotBeforeYearChange(client, currentFormState.carId, values.year))) return;
+    if (currentFormState.mode === 'update') values.deleted = false; // עדכון ממפרט = הדגם פעיל
     values.image_main = currentFormState.mainPhoto || (currentFormState.photos[0] || null);
     values.gallery_images = currentFormState.photos.slice();
     values.image_cutout = currentFormState.cutout || null;
@@ -2372,6 +2460,14 @@
         const { error } = await client.from('cars').update(values).eq('id', currentFormState.carId);
         if (error) { alert('שמירת השינויים נכשלה: ' + error.message); return; }
         alert('✓ הרכב עודכן בהצלחה.');
+      } else if (asOlderYear) {
+        /* שנתון קודם: נשמר ב-car_versions בלבד. הדגם הנוכחי לא משתנה */
+        const snap = Object.assign({}, values); ['id', 'views', 'created_at', 'updated_at', 'deleted', 'old_slugs', 'discontinued', 'discontinued_at'].forEach(function (k) { delete snap[k]; });
+        const { error } = await client.from('car_versions').upsert({ car_id: currentFormState.carId, year: Number(values.year), snapshot: snap, replaced_at: new Date().toISOString() }, { onConflict: 'car_id,year' });
+        if (error) { alert('שמירת השנתון הקודם נכשלה: ' + error.message); return; }
+        await client.from('car_drafts').update({ status: 'published', reviewed_at: new Date().toISOString() }).eq('id', currentFormState.draftId);
+        delete draftVerifications[currentFormState.draftId];
+        alert('✓ שנתון ' + values.year + ' נשמר. העמוד /car/' + values.slug + '/' + values.year + '/ ובורר השנתונים יופיעו אחרי בניית האתר (כמה דקות, הבנייה מופעלת אוטומטית).');
       } else if (currentFormState.mode === 'update') {
         const { error } = await client.from('cars').update(values).eq('id', currentFormState.carId);
         if (error) { alert('עדכון הרכב נכשל: ' + error.message); return; }

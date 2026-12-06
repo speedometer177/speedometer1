@@ -357,7 +357,7 @@
     const name = c._brand.name + ' ' + c.model;
     const line = [engineLiters(c), c._pts && c._pts.length ? c._pts.map(p => PT[p].label).join(' / ') : null, gearShort(c)].filter(Boolean);
     if (!line.length && num(c.horsepower)) line.push(fmtNum(c.horsepower) + ' כ״ס');
-    const price = fmtPrice(c.price);
+    const price = c.discontinued ? null : fmtPrice(c.price); // לא משווק כרכב חדש = בלי מחיר
     const inCmp = Compare.has(c._slug), fav = Fav.has(c._slug);
     return '<article class="cx-card" data-slug="' + esc(c._slug) + '"' + (opts.i != null ? ' style="--i:' + opts.i + '"' : '') + (opts.reveal ? ' data-reveal' : '') + '>' +
       '<a class="cx-card-link" href="' + esc(c._url) + '" aria-label="' + esc(name) + ' — לעמוד הדגם"></a>' +
@@ -369,7 +369,7 @@
       '<div class="cx-card-body">' +
         '<h3 class="cx-card-name">' + mix(name) + '</h3>' +
         (line.length ? '<div class="cx-card-meta">' + line.map(m => '<span>' + mix(m) + '</span>').join('') + '</div>' : '') +
-        '<div class="cx-price">' + (price ? '<small>מ-</small><b class="cx-num">' + price + '</b>' : '<small>מחיר טרם פורסם</small>') + '</div>' +
+        '<div class="cx-price">' + (price ? '<small>מ-</small><b class="cx-num">' + price + '</b>' : '<small>' + (c.discontinued ? 'הרכב אינו משווק כרכב חדש' + (fmtPrice(c.price) ? '<br>מחיר כחדש שנת ' + esc(c.year || '') + ': ' + fmtPrice(c.price) : '') : 'מחיר טרם פורסם') + '</small>') + '</div>' +
         '<span class="cx-card-cta" aria-hidden="true">לפרטים נוספים ' + ICO.arrow + '</span>' +
       '</div></article>';
   }
@@ -469,8 +469,8 @@
   /* שורות מסך ההשוואה. best: 'max'/'min' — מסומן רק בין רכבים שיש להם נתון, ורק כשיש לפחות 2. */
   const ROWS = [
     { g: 'מחיר' },
-    { k: 'price', t: 'מחיר החל מ-', v: c => num(c.price), f: c => fmtPrice(c.price), best: 'min' },
-    { k: 'price_top', t: 'גרסה מאובזרת', v: c => num(c.price_top), f: c => fmtPrice(c.price_top) },
+    { k: 'price', t: 'מחיר החל מ-', v: c => c.discontinued ? null : num(c.price), f: c => c.discontinued ? 'הרכב אינו משווק כרכב חדש' + (fmtPrice(c.price) ? ' (מחיר כחדש שנת ' + (c.year || '') + ': ' + fmtPrice(c.price) + ')' : '') : fmtPrice(c.price), best: 'min' },
+    { k: 'price_top', t: 'גרסה מאובזרת', v: c => c.discontinued ? null : num(c.price_top), f: c => c.discontinued ? null : fmtPrice(c.price_top) },
     { g: 'מנוע וביצועים' },
     { k: 'pt', t: 'סוג הנעה', f: c => c._pts && c._pts.length ? c._pts.map(p => PT[p].label).join(' / ') : null },
     { k: 'engine', t: 'מנוע', f: c => c.engine || null, small: true },

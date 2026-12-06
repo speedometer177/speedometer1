@@ -516,6 +516,8 @@ function buildSitemap(articles, cars = []) {
       `<url><loc>${SITE}/cars/${encodeURIComponent(g.info.key)}/</loc><lastmod>${g.cars.map(carMod).sort().pop() || today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`),
     ...COMPARE_PAIRS.map(p =>
       `<url><loc>${SITE}/compare/${p.key}/</loc><lastmod>${[p.a, p.b].map(carMod).sort().pop() || today}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
+    ...cars.flatMap(c => olderVersions(c).map(v =>
+      `<url><loc>${SITE}/car/${c.slug}/${v.year}/</loc><lastmod>${String(v.replaced_at || '').slice(0, 10) || today}</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>`)),
     ...cars.map(c =>
       /* lastmod = מתי הרכב באמת השתנה (updated_at), לא "היום" בכל ריצה — אחרת גוגל לומד להתעלם מהתאריך */
       `<url><loc>${SITE}/car/${c.slug}/</loc><lastmod>${String(c.updated_at || c.created_at || '').slice(0, 10) || today}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority>${realImages(c).length ? `<image:image><image:loc>${esc(realImages(c)[0])}</image:loc></image:image>` : ''}</url>`
@@ -693,7 +695,7 @@ function buildHeroPreloadTag(lightRows) {
 
 /* בלוק קישורים סטטי לכל עמודי הרכב — נכנס לפוטר של כל עמוד באתר (דף הבית, כל הכתבות) */
 function buildCarsFooterLinks(cars) {
-  const carLinks = cars.map(c =>
+  const carLinks = cars.filter(c => !c.discontinued).map(c =>
     `<a href="/car/${esc(c.slug)}/" style="color:rgba(255,255,255,0.75);">${esc(c.brand)} ${esc(c.model)} ${esc(c.year)}</a>`
   ).join('');
   return carLinks + buildFooterCompareLinks();
@@ -901,14 +903,15 @@ function usageValue(price, pt) {
 function carFaq(c) {
   const name = `${carHeName(c)} ${c.year}`, out = [];
   const num = v => (v == null || v === '' || !isFinite(Number(v)) || Number(v) <= 0) ? null : Number(v);
-  const lo = num(c.price), hi = num(c.price_top);
+  const lo = notNewC(c) ? null : num(c.price), hi = notNewC(c) ? null : num(c.price_top);
+  if (notNewC(c)) out.push({ q: `האם ${name} משווק כרכב חדש?`, a: `לא. ${notNewTxt(c)}. המידע בעמוד נשמר לטובת מי שמחפש אותו כרכב יד שנייה.` });
   if (lo) out.push({ q: `כמה עולה ${name} בישראל?`, a: `המחיר של ${name} בישראל מתחיל ב-${formatPriceILS(lo)}` + (hi && hi > lo ? ` ומגיע עד ${formatPriceILS(hi)} בגרסה היקרה ביותר` : '') + '.' });
   if (num(c.range_ev)) out.push({ q: `מה הטווח החשמלי של ${name}?`, a: `הטווח החשמלי המוצהר של ${name} הוא ${num(c.range_ev)} ק"מ` + (num(c.battery_capacity_kwh) ? `, עם סוללה בקיבולת ${num(c.battery_capacity_kwh)} קוט"ש` : '') + '.' });
   if (num(c.horsepower)) out.push({ q: `כמה כוחות סוס יש ל${name}?`, a: `ההספק של ${name} הוא ${num(c.horsepower)} כ"ס` + (num(c.acceleration_0_100) ? `, והתאוצה מ-0 ל-100 קמ"ש נמשכת ${num(c.acceleration_0_100)} שניות` : '') + '.' });
   if (num(c.fuel_consumption) && c.powertrain !== 'ev') out.push({ q: `מה צריכת הדלק של ${name}?`, a: `צריכת הדלק הממוצעת המוצהרת של ${name} היא ${num(c.fuel_consumption)} ליטר ל-100 ק"מ.` });
   if (num(c.trunk_volume)) out.push({ q: `מה נפח תא המטען של ${name}?`, a: `נפח תא המטען של ${name} הוא ${num(c.trunk_volume)} ליטר.` });
   if (hasText(c.safety_rating)) out.push({ q: `מה רמת הבטיחות של ${name}?`, a: `${name}: ${String(c.safety_rating)}.` });
-  { const u = usageValue(num(c.price), String(c.powertrain || '').toLowerCase());
+  { const u = notNewC(c) ? null : usageValue(num(c.price), String(c.powertrain || '').toLowerCase());
     if (u) out.push({ q: `מה שווי השימוש של ${name} ב-2026?`, a: `לפי מחיר המחירון ההתחלתי (${formatPriceILS(num(c.price))}), שווי השימוש החודשי של ${name} הוא ${formatPriceILS(u.value)}: 2.48% מהמחיר, מעוגל ל-10 ₪` + (u.ded ? `, פחות הפחתה של ${formatPriceILS(u.ded)} לרכב ${PT_HE[String(c.powertrain).toLowerCase()]}` : '') + '.' }); }
   if (hasText(c.importer)) out.push({ q: `מי היבואן של ${name} בישראל?`, a: `היבואן הרשמי של ${name} בישראל הוא ${String(c.importer)}.` });
   return out;
@@ -942,7 +945,8 @@ function carSchemas(c, canonicalUrl) {
     wheelbase: qv(c.wheelbase, 'MMT'),
     color: Array.isArray(c.colors) && c.colors.length ? c.colors.slice(0, 12).map(String) : undefined,
   };
-  const pLow = num(c.price), pHigh = num(c.price_top);
+  /* דגם שאינו משווק כרכב חדש: בלי מחיר ובלי הצעת מכירה בנתונים המובנים */
+  const pLow = notNewC(c) ? null : num(c.price), pHigh = notNewC(c) ? null : num(c.price_top);
   if (pLow && pHigh && pHigh > pLow) ld.offers = { '@type': 'AggregateOffer', lowPrice: pLow, highPrice: pHigh, priceCurrency: 'ILS', availability: 'https://schema.org/InStock' };
   else if (pLow) ld.offers = { '@type': 'Offer', price: pLow, priceCurrency: 'ILS', availability: 'https://schema.org/InStock', url: canonicalUrl };
   /* ציון: רק ציון מערכת אמיתי שהוזן במאגר */
@@ -969,7 +973,8 @@ function buildCarSeoBlock(c, allCars) {
 
   const facts = [];
   if (hasText(c.category)) facts.push(esc(String(c.category)));
-  if (num(c.price)) facts.push('מחיר בישראל: החל מ-' + formatPriceILS(num(c.price)) + (num(c.price_top) > num(c.price) ? ' ועד ' + formatPriceILS(num(c.price_top)) : ''));
+  if (notNewC(c)) facts.push(notNewTxt(c));
+  else if (num(c.price)) facts.push('מחיר בישראל: החל מ-' + formatPriceILS(num(c.price)) + (num(c.price_top) > num(c.price) ? ' ועד ' + formatPriceILS(num(c.price_top)) : ''));
   if (num(c.horsepower)) facts.push('הספק ' + num(c.horsepower) + ' כ"ס');
   if (num(c.range_ev)) facts.push('טווח חשמלי ' + num(c.range_ev) + ' ק"מ');
   if (num(c.trunk_volume)) facts.push('תא מטען ' + num(c.trunk_volume) + ' ליטר');
@@ -982,8 +987,9 @@ function buildCarSeoBlock(c, allCars) {
     .replace(/<div class="specs-group">/g, '').replace(/<\/table><\/div>/g, '</table>');
 
   const trims = Array.isArray(c.trims) ? c.trims.filter(t => t && t.name) : [];
-  const trimsHTML = trims.length ? `<table><tr><th>גרסה</th><th>מחיר</th><th>הספק</th>${trims.some(t => num(t.range_ev)) ? '<th>טווח חשמלי</th>' : ''}</tr>${trims.map(t =>
-    `<tr><td>${esc(String(t.name))}</td><td>${num(t.price) ? formatPriceILS(num(t.price)) : '—'}</td><td>${num(t.horsepower) ? num(t.horsepower) + ' כ"ס' : '—'}</td>${trims.some(x => num(x.range_ev)) ? `<td>${num(t.range_ev) ? num(t.range_ev) + ' ק"מ' : '—'}</td>` : ''}</tr>`).join('')}</table>` : '';
+  const showP = trims.some(t => num(t.price));
+  const trimsHTML = trims.length ? `<table><tr><th>גרסה</th>${showP ? (notNewC(c) ? `<th>מחיר כחדש (${esc(c.year)})</th>` : '<th>מחיר</th>') : ''}<th>הספק</th>${trims.some(t => num(t.range_ev)) ? '<th>טווח חשמלי</th>' : ''}</tr>${trims.map(t =>
+    `<tr><td>${esc(String(t.name))}</td>${showP ? `<td>${num(t.price) ? formatPriceILS(num(t.price)) : '—'}</td>` : ''}<td>${num(t.horsepower) ? num(t.horsepower) + ' כ"ס' : '—'}</td>${trims.some(x => num(x.range_ev)) ? `<td>${num(t.range_ev) ? num(t.range_ev) + ' ק"מ' : '—'}</td>` : ''}</tr>`).join('')}</table>` : '';
 
   const eqGroups = (c.equipment && Array.isArray(c.equipment.groups)) ? c.equipment.groups.filter(g => g && Array.isArray(g.items) && g.items.length) : [];
   const equipHTML = eqGroups.length
@@ -1012,12 +1018,18 @@ function buildCarSeoBlock(c, allCars) {
   const cmps = (PAIRS_BY_CAR.get(c.slug) || []).slice(0, 4);
   const cmpHTML = cmps.length ? `<ul class="sp-cs-links">${cmps.map(p => { const o = p.a === c ? p.b : p.a; return `<li><a href="/compare/${esc(p.key)}/">${esc(carHeName(c))} מול ${esc(carHeName(o))}</a></li>`; }).join('')}</ul>` : '';
 
-  const uv = usageValue(num(c.price), String(c.powertrain || '').toLowerCase());
+  const uv = notNewC(c) ? null : usageValue(num(c.price), String(c.powertrain || '').toLowerCase());
   const usageHTML = uv ? `<p>שווי שימוש חודשי לפי המחיר ההתחלתי: <b>${formatPriceILS(uv.value)}</b>${uv.ded ? ` (אחרי הפחתה של ${formatPriceILS(uv.ded)})` : ''}. <a href="/usage-value-calculator.html#car=${encodeURIComponent(c.slug)}">כמה זה עולה לכם נטו מהמשכורת ›</a></p>` : '';
   const inner = sec('מפרט טכני מלא', specs) + sec('גרסאות ומחירים', trimsHTML) + sec('אבזור ובטיחות', equipHTML) +
     sec('יתרונות וחסרונות', prosCons) + sec('צבעים', colors) + sec('שאלות נפוצות', faqHTML) + sec('תמונות', imgsHTML) + sec('השוואות מול מתחרים', cmpHTML) + sec('שווי שימוש (רכב צמוד)', usageHTML) + sec(`כתבות על ${carHeName(c)}`, artsHTML);
-  if (!inner && !simHTML) return '';
-  return `${CARSEO_CSS}<section class="sp-carseo" aria-label="כל המידע על ${esc(name)}"><h2>כל המידע על ${esc(name)}</h2>${lead}${inner}${simHTML}</section>`;
+  const cur = c.__cur || null; // עמוד של שנתון קודם: ההשוואה היא מול השנתון העדכני
+  const olds = olderVersions(cur || c).filter(v => String(v.year) !== String(c.year));
+  const changed = cur ? versionDiffHTML(c, cur, String(c.year), String(cur.year)) : olds.length ? versionDiffHTML(Object.assign({}, olds[0].snapshot, { year: olds[0].year }), c, String(olds[0].year), String(c.year)) : '';
+  const yearsHTML = (olds.length || cur) ? `<ul class="sp-cs-sim">${cur ? `<li><a href="/car/${esc(cur.slug)}/">${esc(carHeName(cur))} ${esc(cur.year)} (חדש)</a></li>` : ''}${olds.map(v => `<li><a href="/car/${esc(c.slug)}/${esc(v.year)}/">${esc(carHeName(c))} ${esc(v.year)}</a></li>`).join('')}</ul>` : '';
+  const history = (cur ? sec(`מה השתנה ב-${cur.year}`, changed) : olds.length ? sec(`מה השתנה מ-${olds[0].year} ל-${c.year}`, changed) : '') + sec(cur ? 'שנתונים נוספים' : 'שנתונים קודמים', yearsHTML);
+  const discNote = notNewC(c) ? `<p class="sp-carseo-lead"><b>הרכב אינו משווק כרכב חדש.</b> המידע נשמר לטובת מי שמחפש אותו כרכב יד שנייה. חלופות עדכניות: בדגמים הדומים ובהשוואות למטה.</p>` : '';
+  if (!inner && !simHTML && !history) return '';
+  return `${CARSEO_CSS}<section class="sp-carseo" aria-label="כל המידע על ${esc(name)}"><h2>כל המידע על ${esc(name)}</h2>${discNote}${lead}${history}${inner}${simHTML}</section>`;
 }
 
 /* ─── עמודי מדור (/review/, /local/ ...) ───
@@ -1109,7 +1121,7 @@ function hydrateBrandPage(hubHtml, g) {
   const { info, cars } = g, url = `${SITE}/cars/${encodeURIComponent(info.key)}/`;
   const heDiff = info.he && info.he !== info.name;
   const title = `${heDiff ? `${info.he} (${info.name})` : info.name} — כל הדגמים בישראל, מחירים ומפרטים | ספידומטר`;
-  const prices = cars.map(c => numOf(c.price)).filter(Boolean);
+  const prices = cars.filter(c => !c.discontinued).map(c => numOf(c.price)).filter(Boolean);
   const desc = `כל דגמי ${info.he || info.name} במאגר הרכבים של ספידומטר: ${cars.length === 1 ? 'דגם אחד' : cars.length + ' דגמים'}` +
     (prices.length ? `, מחיר החל מ-${formatPriceILS(Math.min(...prices))}` : '') + ', מפרט טכני ואבזור.';
   /* הנתונים המובנים של עמוד המאגר עצמו לא שייכים לעמוד המותג */
@@ -1124,8 +1136,8 @@ function hydrateBrandPage(hubHtml, g) {
     .replace('<h1 id="r-title"></h1>', () => `<h1 id="r-title"><bdi>${esc(info.name)}</bdi>${heDiff ? ' · ' + esc(info.he) : ''}</h1>`)
     .replace('<span id="r-crumb"></span>', () => `<span id="r-crumb"><a href="/cars-list.html" data-route="view=brands">מותגים</a> › ${esc(info.name)}</span>`)
     .replace('<p id="r-sub"></p>', () => `<p id="r-sub">${cars.length === 1 ? 'דגם אחד' : cars.length + ' דגמים'} במאגר, עם מחיר, מפרט טכני ואבזור</p>`);
-  const list = cars.map(c => `<li><a href="/car/${esc(c.slug)}/"><b>${esc(carHeName(c))} ${esc(c.year)}</b>` +
-    `<span>${[hasText(c.category) ? esc(String(c.category)) : '', numOf(c.price) ? 'החל מ-' + formatPriceILS(numOf(c.price)) : ''].filter(Boolean).join(' · ')}</span></a></li>`).join('');
+  const list = cars.map(c => `<li><a href="/car/${esc(c.slug)}/"><b>${esc(carHeName(c))} ${esc(c.year)}${c.discontinued ? ' · לא משווק כחדש' : ''}</b>` +
+    `<span>${[hasText(c.category) ? esc(String(c.category)) : '', c.discontinued ? notNewTxt(c) : numOf(c.price) ? 'החל מ-' + formatPriceILS(numOf(c.price)) : ''].filter(Boolean).join(' · ')}</span></a></li>`).join('');
   const seenCmp = new Set(), brandCmps = [];
   for (const c of cars) for (const p of (PAIRS_BY_CAR.get(c.slug) || [])) if (!seenCmp.has(p.key)) { seenCmp.add(p.key); brandCmps.push(p); }
   const cmpList = brandCmps.slice(0, 12).map(p => `<li><a href="/compare/${esc(p.key)}/"><b>${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}</b><span>השוואת מחיר ומפרט</span></a></li>`).join('');
@@ -1170,9 +1182,10 @@ function bodyGroup(c) { const t = String(c.category || '').toLowerCase(); return
 const CMP_PER_CAR = 5, CMP_PRICE_WINDOW = 0.35;
 function comparePairs(cars) {
   const seen = new Set(), pairs = [];
-  for (const a of cars) {
+  const active = cars.filter(c => !c.discontinued); // דגם שהופסק לא מקבל השוואות חדשות (הקיימות נשמרות למטה)
+  for (const a of active) {
     const pa = numOf(a.price), ga = bodyGroup(a); if (!pa || ga < 0) continue;
-    cars.filter(b => b !== a && numOf(b.price) && bodyGroup(b) === ga && Math.abs(numOf(b.price) - pa) / pa <= CMP_PRICE_WINDOW)
+    active.filter(b => b !== a && numOf(b.price) && bodyGroup(b) === ga && Math.abs(numOf(b.price) - pa) / pa <= CMP_PRICE_WINDOW)
       .sort((x, y) => Math.abs(numOf(x.price) - pa) - Math.abs(numOf(y.price) - pa)).slice(0, CMP_PER_CAR)
       .forEach(b => { const [x, y] = [a, b].sort((m, n) => String(m.slug).localeCompare(String(n.slug))); const k = `${x.slug}-vs-${y.slug}`; if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y }); } });
   }
@@ -1204,8 +1217,12 @@ const PINNED_COMPARE_PAIRS = [
   ['hyundai-elantra-hybrid', 'toyota-corolla-hybrid'], ['hyundai-kona', 'mazda-cx5'], ['kia-niro-hybrid', 'toyota-yaris-cross'], ['mitsubishi-outlander', 'volkswagen-tiguan'],
   ['seat-arona', 'toyota-yaris-cross'], ['skoda-octavia', 'toyota-corolla-hybrid'], ['subaru-crosstrek', 'toyota-corolla-cross'],
 ];
+const NOT_NEW_TXT = 'הרכב אינו משווק כרכב חדש';
+/* "הרכב אינו משווק כרכב חדש" + בצד המחיר ההיסטורי כחדש, כשיש מחיר במאגר */
+function notNewTxt(c) { const p = numOf(c && c.price); return NOT_NEW_TXT + (p ? ` · מחיר כחדש שנת ${c.year}: ${formatPriceILS(p)}` : ''); }
 const CMP_ROWS = [
-  ['מחיר התחלתי', c => numOf(c.price), v => formatPriceILS(v), 'low'],
+  /* דגם או שנתון שאינו משווק כרכב חדש: בשורת המחיר הטקסט הזה, בלי מחיר */
+  ['מחיר התחלתי', c => (c.discontinued || c.__notNew) ? notNewTxt(c) : numOf(c.price), v => typeof v === 'string' ? v : formatPriceILS(v), 'low'],
   ['הספק', c => numOf(c.horsepower), v => v + ' כ"ס', 'high'],
   ['תאוצה 0-100 קמ"ש', c => numOf(c.acceleration_0_100), v => v + ' שניות', 'low'],
   ['מהירות מרבית', c => numOf(c.top_speed), v => v + ' קמ"ש', 'high'],
@@ -1230,7 +1247,7 @@ const CMP_CSS = '<style id="sp-cmp-css">.sp-cmp{max-width:980px;margin:0 auto;pa
 function cmpFacts(a, b) {
   const A = carHeName(a), B = carHeName(b), out = [];
   const diff = (get, unit, wordHigh, min) => { const x = get(a), y = get(b); if (!x || !y || x === y) return; const hi = x > y ? A : B, d = Math.round(Math.abs(x - y) * 10) / 10; if (d >= (min || 0)) out.push(`${wordHigh.replace('%s', hi).replace('%d', unit === '₪' ? formatPriceILS(d) : d + ' ' + unit)}`); };
-  const pa = numOf(a.price), pb = numOf(b.price);
+  const pa = a.discontinued ? null : numOf(a.price), pb = b.discontinued ? null : numOf(b.price);
   if (pa && pb && pa !== pb) out.push(`${pa < pb ? A : B} זולה ב-${formatPriceILS(Math.abs(pa - pb))} במחיר ההתחלתי`);
   diff(c => numOf(c.horsepower), 'כ"ס', 'ל-%s הספק גבוה ב-%d', 1);
   diff(c => numOf(c.trunk_volume), 'ליטר', 'ל-%s תא מטען גדול ב-%d', 1);
@@ -1248,7 +1265,7 @@ function buildComparePage(carTemplate, pair, pairsByCar) {
     if (better && typeof x === 'number' && typeof y === 'number' && x !== y) { const aWins = better === 'high' ? x > y : x < y; wa = aWins ? ' class="win"' : ''; wb = aWins ? '' : ' class="win"'; }
     return `<tr><th scope="row">${esc(label)}</th><td${wa}>${x == null ? '—' : esc(fmt(x))}</td><td${wb}>${y == null ? '—' : esc(fmt(y))}</td></tr>`;
   }).join('');
-  const head = c => { const im = realImages(c)[0]; return `<a class="sp-cmp-head" href="/car/${esc(c.slug)}/">${im ? `<img src="${esc(wsrvW(im, 640))}" alt="${esc(carHeName(c))} ${esc(c.year)}" width="640" height="400" loading="lazy" decoding="async">` : ''}<b>${esc(carHeName(c))} ${esc(c.year)}</b><span>${numOf(c.price) ? 'החל מ-' + formatPriceILS(numOf(c.price)) : ''}</span></a>`; };
+  const head = c => { const im = realImages(c)[0]; return `<a class="sp-cmp-head" href="/car/${esc(c.slug)}/">${im ? `<img src="${esc(wsrvW(im, 640))}" alt="${esc(carHeName(c))} ${esc(c.year)}" width="640" height="400" loading="lazy" decoding="async">` : ''}<b>${esc(carHeName(c))} ${esc(c.year)}</b><span>${c.discontinued ? notNewTxt(c) : numOf(c.price) ? 'החל מ-' + formatPriceILS(numOf(c.price)) : ''}</span></a>`; };
   const more = c => (pairsByCar.get(c.slug) || []).filter(p => p.key !== key).slice(0, 4).map(p => { const o = p.a === c ? p.b : p.a; return `<li><a href="/compare/${esc(p.key)}/">${esc(carHeName(c))} מול ${esc(carHeName(o))}</a></li>`; }).join('');
   const moreHTML = more(a) + more(b);
   const body = `${CMP_CSS}<article class="sp-cmp"><nav class="cx-crumbs" aria-label="מיקום"><a href="/cars-list.html">מאגר הרכבים</a> › השוואות</nav>` +
@@ -1289,6 +1306,64 @@ function buildComparePage(carTemplate, pair, pairsByCar) {
   ].map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
   return html.replace('</head>', () => `${ld}\n</head>`);
 }
+/* ═══════════════════ היסטוריית שנתונים: /car/{slug}/{year}/ (07.12.2026) ═══════════════════
+   דגם הוא עמוד אחד בכתובת קבועה. כשהוא עובר לשנתון חדש, פאנל הניהול שומר צילום של השנתון הקודם בטבלה car_versions.
+   כאן: אזור "מה השתנה" בעמוד הדגם, ועמוד ארכיון סטטי לכל שנתון קודם (מי שמחפש "קיה נירו 2024 מפרט" כקונה יד שנייה).
+   הכול מחושב מהנתונים השמורים בלבד; שדה שחסר באחד השנתונים לא מוצג. */
+let CAR_VERSIONS = new Map(); // car_id → [{ year, snapshot, replaced_at }], מהחדש לישן
+async function fetchCarVersions(supabase) {
+  const map = new Map();
+  try {
+    const { data, error } = await supabase.from('car_versions').select('car_id,year,snapshot,replaced_at').order('year', { ascending: false });
+    if (error) { console.warn('⚠️ car_versions לא נקראה (אולי הטבלה עוד לא נוצרה):', error.message); return map; }
+    for (const v of data || []) { if (!v || !v.snapshot || !v.year) continue; if (!map.has(v.car_id)) map.set(v.car_id, []); map.get(v.car_id).push(v); }
+  } catch (e) { console.warn('⚠️ car_versions לא נקראה:', e.message || e); }
+  return map;
+}
+function olderVersions(c) { return (CAR_VERSIONS.get(c.id) || []).filter(v => Number(v.year) < Number(c.year)); }
+/* "לא משווק כחדש": דגם שסומן כך באדמין, או עמוד של שנתון קודם */
+function notNewC(c) { return !!(c && (c.discontinued || c.__notNew)); }
+/* שנתון קודם כאובייקט רכב מלא (לעמוד /car/{slug}/{year}/). __cur = הדגם הנוכחי */
+function yearCarOf(c, v) {
+  return Object.assign({}, v.snapshot, { id: c.id, slug: c.slug, year: v.year, brand: (v.snapshot && v.snapshot.brand) || c.brand, model: (v.snapshot && v.snapshot.model) || c.model,
+    deleted: false, discontinued: false, old_slugs: [], __notNew: true, __cur: c });
+}
+/* בורר השנתון (כמו באוטו): רק לדגם שיש לו שנתונים קודמים. הנוכחי למעלה, "| חדש" אם עדיין משווק */
+function carYears(c, curYear) {
+  const olds = olderVersions(c);
+  if (!olds.length) return null;
+  return [{ y: c.year, href: `/car/${c.slug}/`, isNew: !c.discontinued, cur: String(curYear) === String(c.year) }]
+    .concat(olds.map(v => ({ y: v.year, href: `/car/${c.slug}/${v.year}/`, isNew: false, cur: String(curYear) === String(v.year) })));
+}
+function eqItems(c) {
+  const g = (c && c.equipment && Array.isArray(c.equipment.groups)) ? c.equipment.groups : [];
+  return g.flatMap(x => (x && Array.isArray(x.items)) ? x.items.map(i => String(typeof i === 'string' ? i : (i && (i.name || i.title)) || '').trim()).filter(Boolean) : []);
+}
+/* טבלת "מה השתנה" בין שנתון קודם (prev) לשנתון חדש יותר (next): רק שורות שבהן שני השנתונים נותנים ערך שונה */
+function versionDiffHTML(prev, next, yPrev, yNext) {
+  const rows = CMP_ROWS.map(([label, get, fmt]) => {
+    const x = get(prev), y = get(next);
+    if (x == null || y == null || String(x) === String(y)) return '';
+    return `<tr><th scope="row">${esc(label)}</th><td>${esc(fmt(x))}</td><td>${esc(fmt(y))}</td></tr>`;
+  }).join('');
+  const tp = Array.isArray(prev.trims) ? prev.trims.filter(t => t && t.name).length : 0, tn = Array.isArray(next.trims) ? next.trims.filter(t => t && t.name).length : 0;
+  const trimRow = tp && tn && tp !== tn ? `<tr><th scope="row">מספר גרסאות</th><td>${tp}</td><td>${tn}</td></tr>` : '';
+  const before = new Set(eqItems(prev)), added = before.size ? eqItems(next).filter(i => !before.has(i)).slice(0, 12) : [];
+  const addedHTML = added.length ? `<h4>אבזור שנוסף ב-${esc(yNext)}</h4><ul>${added.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '';
+  if (!rows && !trimRow && !addedHTML) return '';
+  return (rows || trimRow ? `<table><tr><th>נתון</th><th>${esc(yPrev)}</th><th>${esc(yNext)}</th></tr>${rows}${trimRow}</table>` : '') + addedHTML;
+}
+/* עמוד ייעודי לכל שנתון קודם: אותו עמוד רכב מלא, עם נתוני השנתון, "יד שנייה" בכותרת ובלי מחיר מכירה.
+   לא נכנס לרשימות ולכרטיסים של המאגר — רק לבורר השנתון בעמוד הדגם, למפת האתר ולחיפוש בגוגל. */
+async function writeArchivePages(carTemplate, cars) {
+  let n = 0;
+  for (const c of cars) for (const v of olderVersions(c)) {
+    const dir = path.join(CAR_OUT_DIR, c.slug, String(v.year));
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'index.html'), hydrateTemplateForCar(carTemplate, yearCarOf(c, v), cars), 'utf-8'); n++;
+  }
+  if (n) console.log(`🗂️  נכתבו ${n} עמודי שנתון קודם תחת /car/{slug}/{year}/.`);
+}
 let COMPARE_PAIRS = [], PAIRS_BY_CAR = new Map();
 function planComparePairs(cars) {
   COMPARE_PAIRS = comparePairs(cars); PAIRS_BY_CAR = new Map();
@@ -1320,7 +1395,7 @@ function buildCarsIndexHTML(cars) {
   const blocks = sorted.map(g => `<div class="sp-cidx-b"><h3><a href="/cars/${encodeURIComponent(g.info.key)}/">${esc(g.info.he)}</a></h3><ul>${g.cars.map(c => {
     const he = carHeName(c), pre = [g.info.he, ...g.info.alt].sort((a, b) => b.length - a.length).find(x => he.startsWith(x + ' '));
     const label = (pre ? he.slice(pre.length + 1) : he) + ' ' + c.year;
-    return `<li><a href="/car/${esc(c.slug)}/" title="${esc(he)} ${esc(c.year)}">${esc(label)}</a>${num(c.price) ? `<span>מ-${formatPriceILS(num(c.price))}</span>` : ''}</li>`;
+    return `<li><a href="/car/${esc(c.slug)}/" title="${esc(he)} ${esc(c.year)}">${esc(label)}</a>${c.discontinued ? `<span>${esc(notNewTxt(c))}</span>` : num(c.price) ? `<span>מ-${formatPriceILS(num(c.price))}</span>` : ''}</li>`;
   }).join('')}</ul></div>`).join('');
   return `${CARS_INDEX_CSS}<section class="sp-cidx" aria-labelledby="sp-cidx-t"><div class="cx-wrap"><h2 id="sp-cidx-t">כל הדגמים במאגר</h2><p>${cars.length} דגמים של ${sorted.length} מותגים, עם מחיר, מפרט טכני ואבזור.</p><div class="sp-cidx-grid">${blocks}</div>${COMPARE_PAIRS.length ? `<h2 style="margin-top:34px">השוואות</h2><p>מחיר ומפרט זה לצד זה, מול המתחרים הקרובים.</p><ul class="sp-cidx-cmp">${COMPARE_PAIRS.slice(0, 18).map(p => `<li><a href="/compare/${esc(p.key)}/">${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}</a></li>`).join('')}</ul>` : ''}</div></section>`;
 }
@@ -1336,7 +1411,7 @@ async function hydrateUsageCalc(cars) {
   try { html = await readFile(p, 'utf-8'); } catch { return; }
   if (!html.includes('<!-- BUILD:CALC_CARS_DATA:START -->')) { console.warn('⚠️ usage-value-calculator.html בלי סמני BUILD — מדלגים.'); return; }
   const num = v => (v == null || v === '' || !isFinite(Number(v)) || Number(v) <= 0) ? null : Number(v);
-  const list = cars.filter(c => num(c.price)).map(c => ({
+  const list = cars.filter(c => !c.discontinued && num(c.price)).map(c => ({
     s: c.slug, n: carHeName(c), e: `${c.brand} ${c.model}`, y: c.year, p: num(c.price), pt: String(c.powertrain || '').toLowerCase(),
     t: (Array.isArray(c.trims) ? c.trims : []).filter(t => t && t.name && num(t.price)).map(t => ({ n: String(t.name), p: num(t.price) })),
     o: Array.isArray(c.old_slugs) ? c.old_slugs : [],
@@ -1834,9 +1909,12 @@ function renderCarBodyHTML(c, allCars) {
 
 function hydrateTemplateForCar(template, c, allCars) {
   let html = template;
-  const pageTitle = c.meta_title || `${c.brand} ${c.model} ${c.year} | ספידומטר`;
-  const pageDesc = c.meta_description || plainTextExcerpt(c.description || '') || pageTitle;
-  const canonicalUrl = `${SITE}/car/${c.slug}/`;
+  const cur = c.__cur || null; // שנתון קודם: עמוד ייעודי לחיפוש ("קיה נירו 2025"), לא מופיע ברשימות המאגר
+  const pageTitle = cur ? `${carHeName(c)} ${c.year} יד שנייה: מפרט ומחיר כחדש | ספידומטר` : (c.meta_title || `${c.brand} ${c.model} ${c.year} | ספידומטר`);
+  const pageDesc = cur ? `${carHeName(c)} ${c.year}: מפרט מלא, גרסאות ומחיר כחדש בשנת ${c.year}, ומה השתנה בשנתון ${cur.year}. הרכב אינו משווק כרכב חדש.`.slice(0, 158)
+    : (c.meta_description || plainTextExcerpt(c.description || '') || pageTitle);
+  const canonicalUrl = cur ? `${SITE}/car/${c.slug}/${c.year}/` : `${SITE}/car/${c.slug}/`;
+  const years = carYears(cur || c, c.year);
   const shareImg = ogImage(c.image_main);
 
   html = html.replace('<title>טוען...</title>', `<title>${esc(pageTitle)}</title>`);
@@ -1859,6 +1937,13 @@ function hydrateTemplateForCar(template, c, allCars) {
     '<span id="breadcrumb-name">טוען...</span>',
     `<span id="breadcrumb-name">${esc(`${c.brand} ${c.model} ${c.year}`)}</span>`
   );
+  /* בורר השנתון והנתונים של השנתון הקודם — לקוד העמוד בדפדפן (car.html) */
+  if (years || cur) {
+    const safe = o => JSON.stringify(o).replace(/</g, '\\u003c');
+    const plain = cur ? Object.fromEntries(Object.entries(c).filter(([k]) => k !== '__cur')) : null;
+    const js = `<script>window.SP_CAR_YEARS=${safe(years)};${plain ? `window.SP_YEAR_CAR=${safe(plain)};` : ''}</script>\n`;
+    html = html.replace('<script src="/cars-core.js', () => js + '<script src="/cars-core.js');
+  }
 
   html = html.replace(
     `<div id="car-page-root">
@@ -1867,7 +1952,7 @@ function hydrateTemplateForCar(template, c, allCars) {
     <span>טוען מידע על הרכב...</span>
   </div>
 </div>`,
-    () => `<div id="car-page-root">${spCarPage ? spCarPage.render(c) : renderCarBodyHTML(c, allCars)}</div>${buildCarSeoBlock(c, allCars)}`
+    () => `${c.discontinued ? `<div class="sp-disc-banner" role="note" style="max-width:1180px;margin:12px auto 0;padding:12px 18px;border-radius:12px;background:#FFF4E5;color:#7A4100;font-weight:600;">${esc(carHeName(c))} ${esc(c.year)}: הרכב אינו משווק כרכב חדש. המידע נשמר לטובת מי שמחפש אותו כרכב יד שנייה; חלופות עדכניות בתחתית העמוד.</div>` : ''}<div id="car-page-root">${spCarPage ? spCarPage.render(c, { years }) : renderCarBodyHTML(c, allCars)}</div>${buildCarSeoBlock(c, allCars)}`
   );
 
   return html;
@@ -1896,6 +1981,7 @@ async function main() {
   let liveCars = [];
   try {
     liveCars = await fetchCars(supabase);
+    CAR_VERSIONS = await fetchCarVersions(supabase);
     planComparePairs(liveCars); // נדרש גם בריצה ממוקדת: מפת האתר ועמודי הרכב מקשרים להשוואות
   } catch (err) {
     console.error('⚠️ שליפת רכבים נכשלה - הפוטר ייבנה בלי קישורי רכבים:', err.message || err);
@@ -1992,6 +2078,7 @@ async function main() {
         carsWritten++;
       }
       console.log(`🚗 נכתבו ${carsWritten} עמודי רכב תחת /car/{slug}/.`);
+      await writeArchivePages(carTemplate, liveCars);
       await writeCarRedirects(liveCars);
       if (liveCars.length) {
         await hydrateCarsList(liveCars);

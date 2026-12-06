@@ -17,6 +17,12 @@
   const num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
   const fmt = v => num(v) == null ? null : Number(v).toLocaleString('he-IL');
   const price = v => num(v) ? '₪' + fmt(v) : null;
+  /* דגם שאינו משווק כרכב חדש (discontinued): בלי מחיר בכלל, ובמקומו הטקסט הזה */
+  const NOT_NEW = 'הרכב אינו משווק כרכב חדש';
+  const notNew = c => !!(c && (c.discontinued || c.__notNew)); // דגם שהופסק, או עמוד של שנתון קודם
+  const carPrice = (c, v) => notNew(c) ? null : price(v);
+  /* כשיש מחיר במאגר: מוצג בצד, כמחיר ההיסטורי כחדש */
+  const wasNew = (c, m) => { const p = price((m && m.price) || c.price); return p ? 'מחיר כחדש שנת ' + esc(c.year || '') + ': ' + p : ''; };
   /* טקסט מעורב עברית/אנגלית: כל רצף בכיוון אחד מבודד ב-<bdi> משלו, כך שהסדר נשמר
      ("Hyundai קונה", "Keyless GO - פתיחת…"). מילה עם מקף ("E-Class", "פלאג-אין") לא נשברת בין שורות. */
   function mix(s) {
@@ -304,13 +310,23 @@
   }
 
   /* ═══ render — HTML טהור לעמוד הדגם ═══ */
+  /* בורר שנתון (07.12.2026), כמו באתרי הרכב: מופיע רק בדגם שיש לו שנתונים קודמים במאגר.
+     years: [{ y, href, isNew, cur }] מהחדש לישן. קישורים רגילים (גם בלי JS), כדי שגוגל יגיע לכל שנתון. */
+  function yearSwitch(c, years) {
+    if (!Array.isArray(years) || years.length < 2) return '';
+    const cur = years.find(o => o.cur) || years[0];
+    const lab = o => '<bdi>' + esc(o.y) + '</bdi>' + (o.isNew ? ' | חדש' : '');
+    return '<details class="cp-years"><summary aria-label="בחירת שנתון"><span>' + lab(cur) + '</span>' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>' +
+      '<ul>' + years.map(o => '<li><a href="' + esc(o.href) + '"' + (o.cur ? ' aria-current="page"' : '') + '>' + lab(o) + '</a></li>').join('') + '</ul></details>';
+  }
   function render(c, opts) {
     opts = opts || {};
     const trims = trimsOf(c), ti = Math.min(opts.trim || 0, Math.max(trims.length - 1, 0));
     const m = merged(c, trims[ti]);
     const bn = brandName(c.brand), full = bn + ' ' + c.model;
     const imgs = images(c), main = imgs[0] || null;
-    const p = price(m.price) || price(c.price);
+    const p = carPrice(c, m.price) || carPrice(c, c.price);
     const url = '/car/' + encodeURIComponent(c.slug || c.id) + '/';
     const tabs = trims.length ? trims : [{ name: c.model, _base: true }];
     const notes = trims.length > 1 ? trimNotes(c, trims) : [];
@@ -331,7 +347,7 @@
       /* במת התצוגה */
       '<section class="cp-show" id="cp-show" aria-label="' + esc(full) + '">' +
         '<div class="cp-trims-wrap"><div class="cp-trims" role="tablist" aria-label="רמות גימור">' +
-          tabs.map((t, i) => { const tp = price(t.price), nt = notes[i] || {};
+          tabs.map((t, i) => { const tp = carPrice(c, t.price), nt = notes[i] || {};
             return '<button type="button" role="tab" class="cp-trim" data-trim="' + i + '" aria-selected="' + (i === ti) + '"' + (tabs.length < 2 ? ' tabindex="-1"' : '') + '><i class="cp-trim-ring" aria-hidden="true"></i><span class="cp-trim-in">' +
               '<span class="cp-trim-n">' + mix(t.name) + '</span>' +
               (tp || nt.note ? '<span class="cp-trim-m">' + (tp ? '<b class="cx-num">' + tp + '</b>' : '') + (nt.note ? '<em>' + esc(nt.note) + '</em>' : '') + '</span>' : '') +
@@ -348,8 +364,9 @@
           scoreBadge(c, url) +
           (trims.length > 1 ? '<button type="button" class="cp-peek" data-trim-next aria-label="לרמת הגימור הבאה">' + (main ? '<span class="cp-peek-img">' + frame(main, '', false) + '</span>' : '') + '<span class="cp-peek-btn">' + ICO.next + '</span></button>' : '') +
         '</div>' +
-        '<h1 class="cp-h1">' + esc(heTitle(c, bn)) + (c.year ? ' <span class="cx-num">' + esc(c.year) + '</span>' : '') + '</h1>' +
-        '<div class="cp-price">' + (p ? '<small>החל מ-</small><b class="cx-num" id="cp-price">' + p + '</b>' : '<small>מחיר טרם פורסם</small>') + '</div>' +
+        yearSwitch(c, opts.years || c.__years) +
+        '<h1 class="cp-h1">' + esc(heTitle(c, bn)) + (c.year ? ' <span class="cx-num">' + esc(c.year) + '</span>' : '') + (c.__notNew ? ' יד שנייה' : '') + '</h1>' +
+        '<div class="cp-price">' + (p ? '<small>החל מ-</small><b class="cx-num" id="cp-price">' + p + '</b>' : (notNew(c) ? '<small>' + NOT_NEW + '</small>' + (wasNew(c, m) ? '<small class="cp-was">· ' + wasNew(c, m) + '</small>' : '') : '<small>מחיר טרם פורסם</small>')) + '</div>' +
         '<dl class="cp-specs" id="cp-specs">' + specsHTML(m) + '</dl>' +
         sharePanel(c, full) +
         (imgs.length > 1 ? '<div class="cp-strip-wrap"><button type="button" class="cp-strip-arr is-prev" data-strip="-1" aria-label="תמונות קודמות">' + ICO.next + '</button>' +
@@ -371,7 +388,7 @@
       (trims.length > 1 ? '<div class="cp-tsheet-bk" data-tsheet-close></div><div class="cp-tsheet" role="dialog" aria-modal="true" aria-label="בחירת גרסה" aria-hidden="true">' +
         '<i class="cp-tsheet-grab" aria-hidden="true"></i>' +
         '<div class="cp-tsheet-h"><div><b>בחירת גרסה</b><small>' + mix(full) + ' · ' + trims.length + ' גרסאות</small></div><button type="button" data-tsheet-close aria-label="סגירה"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-        '<div class="cp-tsheet-l">' + trims.map((t, i) => { const tp = price(t.price), d = base != null && num(t.price) != null ? num(t.price) - base : null;
+        '<div class="cp-tsheet-l">' + trims.map((t, i) => { const tp = carPrice(c, t.price), d = base != null && num(t.price) != null ? num(t.price) - base : null;
           return '<button type="button" class="cp-topt" style="--i:' + i + '" data-topt="' + i + '" aria-pressed="' + (i === ti) + '"><i class="cp-topt-r" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>' +
             '<span class="cp-topt-t"><b>' + mix(t.name) + '</b>' + (notes[i] && notes[i].note ? '<small>' + esc(notes[i].note) + '</small>' : '') + '</span>' +
             (tp ? '<span class="cp-topt-p"><b class="cx-num">' + tp + '</b>' + (d ? '<small class="cx-num" dir="ltr">+₪' + fmt(d) + '</small>' : d === 0 && i === 0 ? '<small>מחיר בסיס</small>' : '') + '</span>' : '') + '</button>'; }).join('') + '</div>' +
@@ -546,7 +563,7 @@
     const ts = trimsOf(c); if (ts.length < 2) return '';
     const ms = ts.map(t => specOf(c, t));
     const out = [];
-    const pr = ms.map(m => price(m.price) || null);
+    const pr = ms.map(m => carPrice(c, m.price) || null);
     if (pr.some(Boolean) && new Set(pr).size > 1) out.push(['מחיר', pr]);
     SPEC_SECTIONS.forEach(sec => sec.rows.forEach(r => {
       const vals = ms.map(m => { const v = r[1](m); return v == null || v === '' ? null : String(v).split('\n')[0]; });
@@ -644,7 +661,7 @@
   function specsView(c, ctx) {
     const vs = svVersions(c), ti = Math.min(ctx.ti || 0, vs.length - 1), m = specOf(c, vs[ti]);
     const bn = brandName(c.brand), url = '/car/' + encodeURIComponent(c.slug || c.id) + '/';
-    const imgs = images(c), p = price(m.price) || price(c.price);
+    const imgs = images(c), p = carPrice(c, m.price) || carPrice(c, c.price);
     const rs = svRings(m, ctx.cars);
     const se = svSeries(c, ctx.cars, ti, ctx.cmode);
     const chart = se ? svChartHTML(se, ctx.metric) : '';
@@ -660,11 +677,11 @@
         '<div class="sv-info">' +
           '<h2>' + mix(bn + ' - ' + c.model) + '</h2>' +
           '<p class="sv-sub" id="sv-sub">' + mix(sub) + '</p>' +
-          '<div class="sv-price" id="sv-price">' + (p ? '<b class="cx-num">' + p + '</b><small>מחיר מחירון</small>' : '<b class="sv-np">מחיר טרם פורסם</b>') + '</div>' +
+          '<div class="sv-price" id="sv-price">' + (p ? '<b class="cx-num">' + p + '</b><small>מחיר מחירון</small>' : '<b class="sv-np">' + (notNew(c) ? NOT_NEW : 'מחיר טרם פורסם') + '</b>' + (notNew(c) && wasNew(c, m) ? '<small>' + wasNew(c, m) + '</small>' : '')) + '</div>' +
           '<h3 class="sv-qh">במבט מהיר</h3>' +
           '<div class="sv-mid">' +
             (rs.length ? '<div><p class="sv-cap">ביחס לרכבים במאגר ספידומטר</p><ul class="sv-rings" id="sv-rings">' + svRingsHTML(rs) + '</ul></div>' : '') +
-            (vs.length > 1 ? '<div><p class="sv-cap" id="sv-vlab">בחירת גרסה</p><div class="sv-vers" role="radiogroup" aria-labelledby="sv-vlab">' + vs.map((t, i) => { const tm = specOf(c, t), tp = price(tm.price), th = hpOf(tm); return '<label class="sv-ver"><input type="radio" name="sv-ver" value="' + i + '"' + (i === ti ? ' checked' : '') + '><span class="sv-rd" aria-hidden="true"></span><b>' + mix(t.name) + '</b><small class="cx-num">' + esc(tp || (th != null ? fmt(th) + ' כ״ס' : (driveShort(tm.drive_type) || ''))) + '</small></label>'; }).join('') + '</div></div>' : '') +
+            (vs.length > 1 ? '<div><p class="sv-cap" id="sv-vlab">בחירת גרסה</p><div class="sv-vers" role="radiogroup" aria-labelledby="sv-vlab">' + vs.map((t, i) => { const tm = specOf(c, t), tp = carPrice(c, tm.price), th = hpOf(tm); return '<label class="sv-ver"><input type="radio" name="sv-ver" value="' + i + '"' + (i === ti ? ' checked' : '') + '><span class="sv-rd" aria-hidden="true"></span><b>' + mix(t.name) + '</b><small class="cx-num">' + esc(tp || (th != null ? fmt(th) + ' כ״ס' : (driveShort(tm.drive_type) || ''))) + '</small></label>'; }).join('') + '</div></div>' : '') +
           '</div>' +
           '<button type="button" class="sv-cta" data-cmp="' + esc(c.slug || c.id) + '" aria-pressed="false">' + ICO.scale + '<span>הוספה להשוואה</span></button>' +
         '</div>' +
@@ -696,7 +713,7 @@
       const av = $('#sv-acc-ver'); if (av) av.innerHTML = '' + mix(vs[n].name) + '';
       $$('[data-sv-dcol]').forEach(e => e.classList.toggle('is-sel', e.dataset.svDcol === String(n)));
       $('#sv-sub').innerHTML = '' + mix([vs[n].name, m.engine].filter(Boolean).join(' · ')) + '';
-      const p = price(m.price) || price(c.price); $('#sv-price').innerHTML = p ? '<b class="cx-num">' + p + '</b><small>מחיר מחירון</small>' : '<b class="sv-np">מחיר טרם פורסם</b>';
+      const p = carPrice(c, m.price) || carPrice(c, c.price); $('#sv-price').innerHTML = p ? '<b class="cx-num">' + p + '</b><small>מחיר מחירון</small>' : '<b class="sv-np">' + (notNew(c) ? NOT_NEW : 'מחיר טרם פורסם') + '</b>' + (notNew(c) && wasNew(c, m) ? '<small>' + wasNew(c, m) + '</small>' : '');
       $('#sv-facts').innerHTML = svFacts(m);
       const rs = svRings(m, ctx.cars), box = $('#sv-rings');
       if (box) {
@@ -1317,7 +1334,7 @@
       const m = merged(c, trims[ti]);
       const tbn = $('#cp-trimbtn-name'); if (tbn) { tbn.innerHTML = mix(trims[ti].name); $('#cp-trimbtn-pos').textContent = 'גרסה · ' + (ti + 1) + ' מתוך ' + trims.length; }
       const tt = $('.cp-title-trim'); tt.classList.remove('swap'); void tt.offsetWidth; tt.innerHTML = '' + mix(trims[ti].name) + ''; tt.classList.add('swap'); fitTitle();
-      const pTxt = price(m.price) || price(c.price);
+      const pTxt = carPrice(c, m.price) || carPrice(c, c.price);
       if (pTxt) { odo($('#cp-price'), pTxt, RM); odo($('#cp-trimbtn-price'), pTxt, RM); }
       /* ששת הנתונים מתגלגלים */
       const next = sixSpecs(m);

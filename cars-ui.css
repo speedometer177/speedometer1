@@ -1677,3 +1677,19 @@ html.fs-lock{overflow:hidden}
 .cx-btile .cx-mq-logo img{height:44px;max-width:96px}
 .cx-rhead-mark img{height:40px;width:auto;max-width:58px;object-fit:contain}
 .cp-brand img{max-width:120px;object-fit:contain}
+
+/* 07.12.2026: בורר שנתון מעל הכותרת (רק בדגם שיש לו שנתונים קודמים) */
+.cp-years{position:relative;width:max-content;margin:16px auto 0;z-index:5;font-family:var(--f)}
+.cp-years>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font-size:.92rem;font-weight:600;cursor:pointer;user-select:none}
+.cp-years>summary::-webkit-details-marker{display:none}
+.cp-years>summary svg{transition:transform .2s}
+.cp-years[open]>summary svg{transform:rotate(180deg)}
+.cp-years>summary:focus-visible{outline:2px solid var(--accent,#e30613);outline-offset:2px}
+.cp-years ul{position:absolute;top:calc(100% + 6px);inset-inline-start:0;width:max-content;min-width:100%;margin:0;padding:6px 0;list-style:none;background:#fff;border:1.5px solid var(--ink);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.cp-years a{display:block;padding:7px 16px;color:var(--ink);text-decoration:none;font-size:.92rem;white-space:nowrap}
+.cp-years a:hover{background:rgba(0,0,0,.05)}
+.cp-years a[aria-current]{font-weight:700}
+.cp-years+.cp-h1{margin-top:10px}
+.cx-js .cp:not(.is-in) .cp-years{opacity:0}
+.cp.is-in .cp-years{animation:cpFadeUp .9s var(--e-out) .85s both}
+@media(prefers-reduced-motion:reduce){.cp .cp-years{opacity:1!important;animation:none!important}}
