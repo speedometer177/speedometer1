@@ -214,9 +214,10 @@
     return g ? { src: g, cutout: false } : null;
   }
   /* wsrv.nl — אותו פרוקסי שהאתר כבר משתמש בו — להקטנה ו-WebP. תמונה שקופה נשמרת שקופה. */
-  function thumb(src, w) {
+  /* trim — חותך את השוליים השקופים סביב רכב חתוך, כדי שכל הרכבים ימלאו את הכרטיס באותו גודל */
+  function thumb(src, w, trim) {
     if (!src || !/^https?:/.test(src)) return src;
-    if (/supabase\.co\/storage/.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=' + w + '&output=webp&q=82';
+    if (/supabase\.co\/storage/.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + (trim ? '&trim=10' : '') + '&w=' + w + '&output=webp&q=82';
     return src;
   }
 
@@ -245,7 +246,7 @@
     const im = pickImage(c);
     const alt = esc(c._brand.name + ' ' + c.model + (c.year ? ' ' + c.year : ''));
     const load = (eager ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async"';
-    if (im && im.cutout) return { kind: 'cutout', html: '<img src="' + esc(thumb(im.src, w)) + '" alt="' + alt + '" ' + load + '>' };
+    if (im && im.cutout) return { kind: 'cutout', html: '<img src="' + esc(thumb(im.src, w, true)) + '" alt="' + alt + '" ' + load + '>' };
     if (im) return { kind: 'photo', html: '<img src="' + esc(thumb(im.src, w)) + '" alt="' + alt + '" ' + load + ' onerror="this.replaceWith(document.createRange().createContextualFragment(window.SPCars.lineCar()))">' };
     return { kind: 'line', html: LINE_CAR };
   }

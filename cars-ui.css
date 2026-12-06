@@ -226,7 +226,7 @@ body.cx{font-family:var(--f);background:var(--paper);color:var(--ink);font-size:
 .cx-card-link{position:absolute;inset:0;z-index:2}
 .cx-card-media{position:relative;aspect-ratio:16/10;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .cx-card-media img{transition:transform .8s var(--e-out)}
-.cx-card-media.is-cutout img{max-width:86%;max-height:78%;object-fit:contain;filter:drop-shadow(0 10px 8px rgba(16,38,61,.18))}
+.cx-card-media.is-cutout img{width:86%;height:78%;max-width:86%;max-height:78%;object-fit:contain;filter:drop-shadow(0 10px 8px rgba(16,38,61,.18))}
 .cx-card-media.is-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cx-card:hover .cx-card-media.is-cutout img{transform:scale(1.05) translateX(-3%)}
 .cx-card:hover .cx-card-media.is-photo img{transform:scale(1.05)}
