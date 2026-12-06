@@ -575,8 +575,7 @@ function renderTopViewed(){const box=document.getElementById('admin-top-viewed-l
     +'</div>'
   ).join(''):(term?'<div class="adm-empty-state">לא נמצאו כתבות התואמות לחיפוש "'+_adminSearchTerm+'".</div>':'<div class="adm-empty-state">אין עדיין כתבות שפורסמו.</div>');
 }
-let galleryImages=[];async function handleGalleryUpload(input){const _all=Array.from(input.files);const files=_all.slice(0,Math.max(0,20-galleryImages.length));if(_all.length>files.length){alert('הגלריה מוגבלת ל-20 תמונות. נבחרו '+_all.length+', נוספו '+files.length+'.');}for(const file of files){const compressedFile=await compressImageFile(file,500);const src=await uploadImageOrBase64(compressedFile||null);if(src)galleryImages.push({src,caption:''});}
-renderGalleryPreview();input.value='';}
+let galleryImages=[];
 function renderGalleryPreview(){const preview=document.getElementById('gallery-preview');if(!preview)return;if(galleryImages.length===0){preview.innerHTML='';return;}
 preview.innerHTML=galleryImages.map((img,i)=>`
     <div style="position:relative;width:140px;">
@@ -727,29 +726,80 @@ el.setAttribute('content',val);}
 function setMeta(name,val){let el=document.querySelector('meta[name="'+name+'"]');if(!el){el=document.createElement('meta');el.setAttribute('name',name);document.head.appendChild(el);}
 el.setAttribute('content',val);}
 function resetMeta(){document.title='ספידומטר | רכב · טכנולוגיה · חדשנות';setOG('og:title','ספידומטר | רכב · טכנולוגיה · חדשנות');setOG('og:type','website');setOG('og:url','https://speedometer10.co.il/');setMeta('description','האתר המוביל בישראל לחדשות רכב, מבחני דרכים, רכב יוקרה וטכנולוגיה אוטומוטיב');const can2=document.querySelector('link[rel="canonical"]');if(can2)can2.href='https://speedometer10.co.il/';const auth2=document.querySelector('meta[name="author"]');if(auth2)auth2.content='מערכת ספידומטר';}
-async function compressImage(file,maxKB=300){return new Promise(resolve=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{let w=img.width,h=img.height;const MAX_DIM=1280;if(w>MAX_DIM||h>MAX_DIM){const ratio=Math.min(MAX_DIM/w,MAX_DIM/h);w=Math.round(w*ratio);h=Math.round(h*ratio);}
-const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,w,h);let quality=0.88;const tryCompress=()=>{canvas.toBlob(blob=>{if(!blob){resolve(null);return;}
-if(blob.size<=maxKB*1024||quality<0.3){resolve(new File([blob],file.name.replace(/\.[^.]+$/,'.webp'),{type:'image/webp'}));}else{quality-=0.08;tryCompress();}},'image/webp',quality);};tryCompress();URL.revokeObjectURL(url);};img.src=url;});}
-async function uploadImageToSupabase(file){if(!sbClient)return null;const compressed=await compressImage(file);if(!compressed)return null;const fname=`articles/${Date.now()}_${compressed.name}`;try{const{data,error}=await sbClient.storage.from('speedometer-media').upload(fname,compressed,{upsert:true,contentType:'image/webp'});if(error){console.error('Upload error:',error);return null;}
-const{data:pub}=sbClient.storage.from('speedometer-media').getPublicUrl(fname);return pub.publicUrl;}catch(e){console.error(e);return null;}}
-async function handleImageUpload(input){const file=input.files[0];if(!file)return;const statusEl=document.getElementById('upload-status');const previewEl=document.getElementById('upload-preview');if(statusEl){statusEl.textContent='מדחס תמונה...';statusEl.style.color='var(--muted)';}
-try{const compressed=await compressImageFile(file,450);if(!compressed){if(statusEl){statusEl.textContent='❌ לא ניתן לקרוא את התמונה. נסה לשמור/לצלם בפורמט JPG או PNG (במקום HEIC).';statusEl.style.color='var(--red)';}
-input.value='';return;}
-if(statusEl){statusEl.textContent='מעלה תמונה לאחסון...';statusEl.style.color='var(--muted)';}
-let publicUrl=null;try{if(window.__initSb)window.__initSb();if(sbClient){const ext=(compressed.name.split('.').pop()||'webp').toLowerCase();const path=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;const{error:upErr}=await sbClient.storage.from('article-images').upload(path,compressed,{contentType:compressed.type,upsert:false,cacheControl:'31536000'});if(!upErr){const{data}=sbClient.storage.from('article-images').getPublicUrl(path);publicUrl=data&&data.publicUrl?data.publicUrl:null;}}}catch(e){publicUrl=null;}
-if(publicUrl){document.getElementById('a-img').value=publicUrl;if(previewEl)previewEl.innerHTML=`<img src="${publicUrl}" style="max-width:100%;max-height:160px;border-radius:6px;object-fit:cover;margin-top:8px;" alt="תצוגה מקדימה של התמונה הראשית">`;if(statusEl){statusEl.textContent='✅ הועלתה לאחסון ('+Math.round(compressed.size/1024)+'KB)';statusEl.style.color='#22c55e';}
-input.value='';}else{const reader=new FileReader();reader.onload=e=>{const b64=e.target.result;document.getElementById('a-img').value=b64;if(previewEl)previewEl.innerHTML=`<img src="${b64}" style="max-width:100%;max-height:160px;border-radius:6px;object-fit:cover;margin-top:8px;" alt="תצוגה מקדימה של התמונה הראשית">`;if(statusEl){statusEl.textContent='⚠️ נשמרה מקומית (האחסון לא זמין עדיין)';statusEl.style.color='#f59e0b';}};reader.readAsDataURL(compressed);input.value='';}}catch(e){if(statusEl){statusEl.textContent='שגיאה — נסה שוב';statusEl.style.color='var(--red)';}
-input.value='';}}
-async function uploadImageOrBase64(compressed){if(!compressed)return null;try{if(window.__initSb)window.__initSb();if(sbClient){const ext=(compressed.name.split('.').pop()||'webp').toLowerCase();const path=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;const{error:upErr}=await sbClient.storage.from('article-images').upload(path,compressed,{contentType:compressed.type,upsert:false,cacheControl:'31536000'});if(!upErr){const{data}=sbClient.storage.from('article-images').getPublicUrl(path);if(data&&data.publicUrl)return data.publicUrl;}}}catch(e){}
+/* ═══ העלאת תמונות (6.12.2026) — מנגנון אחד לכל התמונות בפאנל ═══
+   1. קובץ HEIC/HEIF (תמונות אייפון) מומר ל-JPEG בדפדפן (ספריית heic-to, נטענת רק כשצריך).
+   2. דחיסה ל-WebP באיכות גבוהה (עד 2048 פיקסלים). קובץ שהדפדפן לא מצליח לקרוא — נדחה עם הסבר, לא עולה שבור.
+   3. העלאה ל-Supabase עם 3 ניסיונות. אין יותר שמירה שקטה כ-base64 ואין דילוג שקט:
+      כל כישלון מוצג עם שם הקובץ והסיבה, וכפתור "נסה שוב". */
+const SP_IMG={main:{dim:2048,kb:700},body:{dim:1920,kb:600},gallery:{dim:2048,kb:700}};
+const SP_HEIC_URL='https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/csp/heic-to.js';
+let __spHeicMod=null;
+function spIsHeicName(file){return /\.(heic|heif)$/i.test(file&&file.name||'')||/image\/hei[cf]/i.test(file&&file.type||'');}
+async function spSniffHeic(file){try{const b=new Uint8Array(await file.slice(4,12).arrayBuffer());const t=String.fromCharCode.apply(null,b);return t.slice(0,4)==='ftyp'&&/^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(t.slice(4));}catch(e){return false;}}
+async function spHeicToJpeg(file){if(!__spHeicMod)__spHeicMod=import(SP_HEIC_URL).catch(e=>{__spHeicMod=null;throw e;});const m=await __spHeicMod;const out=await m.heicTo({blob:file,type:'image/jpeg',quality:0.95});return new File([out],(file.name||'image').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});}
+function spErrText(e){const s=String(e&&e.message||e||'');if(/heic/i.test(s))return 'קובץ HEIC שלא הצלחנו להמיר';if(/decode|פענוח/i.test(s))return 'הדפדפן לא מצליח לקרוא את הקובץ';if(/session|401|403|JWT/i.test(s))return 'פג תוקף ההתחברות — התחבר מחדש';if(/network|fetch|Failed/i.test(s))return 'בעיית רשת';if(/413|too large|exceeded/i.test(s))return 'הקובץ גדול מדי';return s.slice(0,80)||'שגיאה לא ידועה';}
+/* מפענח תמונה (כולל HEIC). מחזיר {img,width,height,close} או null */
+function decodeImageSource(file){return(async()=>{let f=file;try{if(spIsHeicName(f)||await spSniffHeic(f))f=await spHeicToJpeg(f);}catch(e){return null;}
+const viaBitmap=async()=>{if(!window.createImageBitmap)return null;try{const bmp=await createImageBitmap(f,{imageOrientation:'from-image'});return{img:bmp,width:bmp.width,height:bmp.height,close:()=>bmp.close&&bmp.close()};}catch(e){try{const bmp=await createImageBitmap(f);return{img:bmp,width:bmp.width,height:bmp.height,close:()=>bmp.close&&bmp.close()};}catch(e2){return null;}}};
+const viaImg=()=>new Promise(res=>{const img=new Image();const url=URL.createObjectURL(f);img.onload=()=>{URL.revokeObjectURL(url);res({img,width:img.naturalWidth,height:img.naturalHeight});};img.onerror=()=>{URL.revokeObjectURL(url);res(null);};img.src=url;});
+return(await viaBitmap())||(await viaImg());})();}
+function canvasSupportsWebp(canvas){try{return canvas.toDataURL('image/webp').indexOf('data:image/webp')===0;}catch(e){return false;}}
+function spEncode(canvas,mime,q){return new Promise(res=>canvas.toBlob(b=>res(b),mime,q));}
+/* דוחס לקובץ באיכות הגבוהה ביותר שנכנסת ב-maxKB. מחזיר File או null (תואם לקוד הישן בכל המודולים) */
+async function compressImageFile(file,maxKB=200,forceMime=null,maxDim=1600){const source=await decodeImageSource(file);if(!source)return null;try{let scale=Math.min(1,maxDim/Math.max(source.width,source.height));const canvas=document.createElement('canvas');const ctx=canvas.getContext('2d');const mime=forceMime?forceMime:(canvasSupportsWebp(canvas)?'image/webp':'image/jpeg');const ext=mime==='image/webp'?'.webp':(mime==='image/png'?'.png':'.jpg');let best=null;
+for(let round=0;round<4;round++){const w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));canvas.width=w;canvas.height=h;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';if(mime==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);}ctx.drawImage(source.img,0,0,w,h);
+for(let q=0.92;q>=0.7;q-=0.05){const blob=await spEncode(canvas,mime,q);if(!blob)break;best=blob;if(blob.size<=maxKB*1024)return new File([blob],(file.name||'image').replace(/\.[^.]+$/,'')+ext,{type:mime});}
+if(Math.max(w,h)<=1000)break;scale*=0.85;}
+return best?new File([best],(file.name||'image').replace(/\.[^.]+$/,'')+ext,{type:mime}):null;}finally{if(source.close)source.close();}}
+/* מכין קובץ להעלאה: דחוס, או המקור כשאי אפשר לפענח קובץ רגיל. זורק שגיאה עם סיבה */
+async function spPrepareImage(file,kind){const cfg=SP_IMG[kind]||SP_IMG.body;if(!file)throw new Error('לא נבחר קובץ');if(file.size>60*1024*1024)throw new Error('הקובץ גדול מדי (מעל 60MB)');
+const heic=spIsHeicName(file)||await spSniffHeic(file);let out=null;try{out=await compressImageFile(file,cfg.kb,null,cfg.dim);}catch(e){out=null;}
+if(out)return out;throw new Error(heic?'heic':'decode');}
+/* מעלה ל-article-images עם 3 ניסיונות. מחזיר URL ציבורי או זורק שגיאה */
+async function spUploadBlob(blob){if(window.__initSb)window.__initSb();if(!sbClient)throw new Error('network: אין חיבור לשרת');try{const{data}=await sbClient.auth.getSession();if(!data||!data.session)throw new Error('session');}catch(e){if(String(e.message)==='session')throw e;}
+const ext=((blob.name||'').split('.').pop()||(blob.type.split('/')[1])||'webp').toLowerCase().replace('jpeg','jpg');let lastErr=null;
+for(let i=0;i<3;i++){const path=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;try{const{error}=await sbClient.storage.from('article-images').upload(path,blob,{contentType:blob.type||'image/webp',upsert:false,cacheControl:'31536000'});if(!error){const{data}=sbClient.storage.from('article-images').getPublicUrl(path);if(data&&data.publicUrl)return data.publicUrl;}lastErr=error||new Error('no url');if(error&&/JWT|401|403|row-level/i.test(String(error.message||error.statusCode)))break;}catch(e){lastErr=e;}
+await new Promise(r=>setTimeout(r,800*(i+1)));}
+throw lastErr||new Error('upload');}
+async function spImageToUrl(file,kind){const prepared=await spPrepareImage(file,kind);const url=await spUploadBlob(prepared);return{url,size:prepared.size};}
+/* תאימות לאחור (comparison.js וכו'): מנסה להעלות; רק אם השרת לא זמין בכלל — base64 כמו קודם */
+async function uploadImageOrBase64(compressed){if(!compressed)return null;try{return await spUploadBlob(compressed);}catch(e){}
 return await new Promise(res=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=()=>res(null);r.readAsDataURL(compressed);});}
-async function handleBodyImgUpload(input,idx){const file=input.files[0];if(!file)return;const compressed=await compressImageFile(file,400);const url=await uploadImageOrBase64(compressed||null);const el=document.getElementById('body-img-'+idx);if(el&&url)el.value=url;input.value='';}
-async function compressImageFile(file,maxKB=200,forceMime=null){const source=await decodeImageSource(file);if(!source)return null;let w=source.width,h=source.height;const MAX=1600;if(w>MAX||h>MAX){const r=Math.min(MAX/w,MAX/h);w=Math.round(w*r);h=Math.round(h*r);}
-const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(source.img,0,0,w,h);if(source.close)source.close();const mime=forceMime?forceMime:(canvasSupportsWebp(canvas)?'image/webp':'image/jpeg');const ext=mime==='image/webp'?'.webp':'.jpg';return new Promise(resolve=>{let q=0.88;const tryCompress=()=>{canvas.toBlob(blob=>{if(!blob){resolve(null);return;}
-if(blob.size<=maxKB*1024||q<0.55){resolve(new File([blob],(file.name||'image').replace(/\.[^.]+$/,'')+ext,{type:mime}));}else{q=Math.max(0.5,q-0.06);tryCompress();}},mime,q);};tryCompress();});}
-function decodeImageSource(file){return new Promise(resolve=>{if(window.createImageBitmap){createImageBitmap(file).then(bmp=>resolve({img:bmp,width:bmp.width,height:bmp.height,close:()=>bmp.close&&bmp.close()})).catch(()=>fallbackImg());}else{fallbackImg();}
-function fallbackImg(){const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);resolve({img,width:img.naturalWidth,height:img.naturalHeight});};img.onerror=()=>{URL.revokeObjectURL(url);resolve(null);};img.src=url;}});}
-function canvasSupportsWebp(canvas){try{return canvas.toDataURL('image/webp').indexOf('data:image/webp')===0;}
-catch(e){return false;}}
+async function compressImage(file,maxKB=300){return compressImageFile(file,maxKB,'image/webp',1280);}
+async function uploadImageToSupabase(file){try{return(await spImageToUrl(file,'body')).url;}catch(e){console.error(e);return null;}}
+function spKB(n){return n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';}
+
+/* ── תמונה ראשית ── */
+async function handleImageUpload(input){const file=input.files[0];if(!file)return;const statusEl=document.getElementById('upload-status');const previewEl=document.getElementById('upload-preview');const say=(t,c)=>{if(statusEl){statusEl.textContent=t;statusEl.style.color=c||'var(--muted)';}};
+say((spIsHeicName(file)?'ממיר HEIC ו':'')+'מדחס תמונה…');try{const{url,size}=await spImageToUrl(file,'main');document.getElementById('a-img').value=url;if(previewEl){previewEl.textContent='';const im=document.createElement('img');im.src=url;im.alt='תצוגה מקדימה של התמונה הראשית';im.style.cssText='max-width:100%;max-height:160px;border-radius:6px;object-fit:cover;margin-top:8px;';previewEl.appendChild(im);}say('✅ הועלתה ('+spKB(size)+')','#16a34a');}
+catch(e){say('❌ '+file.name+' — '+spErrText(e)+'. בחר שוב את הקובץ כדי לנסות שוב.','var(--red)');}finally{input.value='';}}
+
+/* ── תמונות לגוף הכתבה ── */
+function spBodyStatus(idx){const fi=document.querySelector('input[onchange*="handleBodyImgUpload(this, '+idx+')"]');const row=fi&&fi.closest('.bimg-row');if(!row)return null;let s=row.querySelector('.bimg-status');if(!s){s=document.createElement('div');s.className='bimg-status';s.style.cssText='grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;min-height:0;';const cap=row.querySelector('.bimg-cap');row.insertBefore(s,cap||null);}return s;}
+function spBodySay(idx,html,color){const s=spBodyStatus(idx);if(!s)return;s.style.color=color||'var(--muted)';s.innerHTML=html;}
+async function spUploadBodyFile(idx,file){spBodySay(idx,'⏳ '+(spIsHeicName(file)?'ממיר HEIC ו':'')+'מעלה את '+escapeHtml(file.name)+'…');try{const{url,size}=await spImageToUrl(file,'body');const el=document.getElementById('body-img-'+idx);if(el){el.value=url;el.dispatchEvent(new Event('input',{bubbles:true}));}
+spBodySay(idx,'<img src="'+escapeHtml(url)+'" alt="" style="width:64px;height:42px;object-fit:cover;border-radius:6px;"><span>✅ הועלתה ('+spKB(size)+')</span>','#16a34a');return true;}
+catch(e){spBodySay(idx,'❌ '+escapeHtml(file.name)+' — '+escapeHtml(spErrText(e))+' <button type="button" class="bimg-retry" style="border:0;background:#e8001d;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">נסה שוב</button>','var(--red)');const s=spBodyStatus(idx);const b=s&&s.querySelector('.bimg-retry');if(b)b.onclick=()=>handleBodyImgUploadFile(idx,file);return false;}}
+async function handleBodyImgUploadFile(idx,file){window.__pendingUploads=(window.__pendingUploads||0)+1;try{return await spUploadBodyFile(idx,file);}finally{window.__pendingUploads--;}}
+async function handleBodyImgUpload(input,idx){const file=input.files[0];input.value='';if(!file)return;await spUploadBodyFile(idx,file);}
+/* כמה תמונות בבת אחת -> למשבצות הריקות לפי הסדר */
+async function handleBodyImgMulti(input){const files=Array.from(input.files||[]);input.value='';if(!files.length)return;const free=[];for(let i=1;i<=10;i++){const el=document.getElementById('body-img-'+i);if(el&&!el.value.trim())free.push(i);}
+if(files.length>free.length)alert('יש '+free.length+' משבצות פנויות לתמונות בגוף הכתבה. נבחרו '+files.length+' — יועלו '+free.length+' הראשונות.');
+window.__pendingUploads=(window.__pendingUploads||0)+1;try{const jobs=files.slice(0,free.length).map((f,k)=>({idx:free[k],f}));let p=0;const worker=async()=>{while(p<jobs.length){const j=jobs[p++];await spUploadBodyFile(j.idx,j.f);}};await Promise.all([worker(),worker(),worker()]);}finally{window.__pendingUploads--;}}
+
+/* ── גלריה ── */
+let __spGalFailed=[];
+function spGalSay(html,color){const prev=document.getElementById('gallery-preview');if(!prev)return;let s=document.getElementById('gallery-status');if(!s){s=document.createElement('div');s.id='gallery-status';s.style.cssText='font-size:13px;line-height:1.6;margin:0 0 10px;';prev.parentNode.insertBefore(s,prev);}s.style.color=color||'var(--muted)';s.innerHTML=html;}
+async function spGalleryUpload(files){const room=Math.max(0,20-galleryImages.length);const list=files.slice(0,room);if(files.length>list.length)alert('הגלריה מוגבלת ל-20 תמונות. יש מקום ל-'+room+', נבחרו '+files.length+'.');if(!list.length)return;
+const results=new Array(list.length);let done=0,p=0;spGalSay('⏳ מעלה 0 מתוך '+list.length+'…');
+const worker=async()=>{while(p<list.length){const k=p++;const f=list[k];try{const{url}=await spImageToUrl(f,'gallery');results[k]={ok:true,url};}catch(e){results[k]={ok:false,file:f,err:spErrText(e)};}done++;spGalSay('⏳ מעלה '+done+' מתוך '+list.length+'…');}};
+await Promise.all([worker(),worker(),worker()]);
+results.forEach(r=>{if(r&&r.ok&&galleryImages.length<20)galleryImages.push({src:r.url,caption:''});});renderGalleryPreview();
+const bad=results.filter(r=>r&&!r.ok);__spGalFailed=bad.map(r=>r.file);const okN=results.length-bad.length;
+if(!bad.length)spGalSay('✅ '+okN+' תמונות הועלו. בגלריה: '+galleryImages.length+' מתוך 20.','#16a34a');
+else spGalSay('✅ '+okN+' הועלו · ❌ '+bad.length+' נכשלו:<br>'+bad.map(r=>'• '+escapeHtml(r.file.name)+' — '+escapeHtml(r.err)).join('<br>')+'<br><button type="button" onclick="spGalleryRetry()" style="margin-top:6px;border:0;background:#e8001d;color:#fff;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;font-family:inherit;">נסה שוב את '+bad.length+' שנכשלו</button>','var(--red)');}
+async function handleGalleryUpload(input){const files=Array.from(input.files||[]);input.value='';await spGalleryUpload(files);}
+async function spGalleryRetry(){const f=__spGalFailed.slice();__spGalFailed=[];window.__pendingUploads=(window.__pendingUploads||0)+1;try{await spGalleryUpload(f);}finally{window.__pendingUploads--;}}
 function updateCatBreadcrumbPreview(cat){const el=document.getElementById('cat-breadcrumb-preview');if(!el)return;const bcMap={local:'חדשות › חדשות מקומיות',world:'חדשות › חדשות עולמיות',review:'מבחנים › מבחני רכב',electric:'מדריכים › רכב חשמלי',tech:'מדריכים › טכנולוגיה ובטיחות',buying:'מדריכים › מדריך קניית רכב',sport:'מבחנים › רכב ספורט',luxury:'יוקרה › רכב יוקרה',quick:'חדשות › חדשות בקליק'};const path=bcMap[cat]||'חדשות › '+(CAT_LABELS[cat]||cat);const warn=cat==='quick'?'<div style="color:#e74c3c;font-weight:700;margin-top:6px;">⚠️ שים לב: קטגוריה זו מציגה את הכתבה רק ברצועת "חדשות בקליק" — היא לא תופיע בדף הבית הראשי. לכתבה רגילה עם מבזק נלווה: בחר קטגוריה רגילה ומלא את שדות המבזק בתחתית הטופס.</div>':'';el.innerHTML='תג הניווט: <strong>'+path+'</strong>'+warn;}
 (function init(){restorePrefs();const local=loadLocal();const hasLocal=local&&local.length>0;if(hasLocal){articles=local.filter(a=>!deletedIds.has(a.id));nextId=Math.max(...articles.map(a=>a.id),0)+1;}
 else if(Array.isArray(window.__PRELOADED_ARTICLES)&&window.__PRELOADED_ARTICLES.length>0){try{const _now=new Date();articles=window.__PRELOADED_ARTICLES.map(mapRow).filter(a=>!deletedIds.has(a.id)&&(!a.scheduledAt||new Date(a.scheduledAt)<=_now));if(articles.length>0)nextId=Math.max(...articles.map(a=>a.id),0)+1;}catch(e){articles=[];}}

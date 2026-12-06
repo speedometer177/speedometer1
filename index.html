@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- ═══ אבטחה: CSP, Referrer-Policy, DOMPurify, הגנת iframe ═══ -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.googletagmanager.com https://www.google-analytics.com https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://googleads.g.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src https: data: blob:; media-src https: blob:; connect-src 'self' https://kaykrrnmykqrfhawgtqt.supabase.co wss://kaykrrnmykqrfhawgtqt.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://stats.g.doubleclick.net https://pagead2.googlesyndication.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.googletagmanager.com https://www.google-analytics.com https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://googleads.g.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src https: data: blob:; media-src https: blob:; connect-src 'self' https://kaykrrnmykqrfhawgtqt.supabase.co wss://kaykrrnmykqrfhawgtqt.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://stats.g.doubleclick.net https://pagead2.googlesyndication.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- ═══ Core Web Vitals: preconnect למקורות תמונה קריטיים, כדי לפתוח את חיבור ה-DNS/TLS מוקדם ולקצר את זמן ה-LCP ═══ -->
 <link rel="preconnect" href="https://wsrv.nl" crossorigin>
@@ -2118,7 +2118,7 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                 בחר תמונה מהגלריה (מדחסת אוטומטית ל-WebP)
               </label>
-              <input type="file" id="a-img-file" accept="image/*" style="display:none;" onchange="handleImageUpload(this)">
+              <input type="file" id="a-img-file" accept="image/*,.heic,.heif" style="display:none;" onchange="handleImageUpload(this)">
               <input type="url" id="a-img" placeholder="או הכנס קישור תמונה..." autocomplete="off" autocorrect="off" autocapitalize="off">
               <span id="upload-status" class="form-hint"></span>
               <div id="upload-preview" style="margin-top:8px;"></div>
@@ -2139,8 +2139,8 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                   הוסף תמונות לגלריה
                 </label>
-                <input type="file" id="a-gallery-file" accept="image/*" multiple style="display:none;" onchange="handleGalleryUpload(this)">
-                <span style="font-size:0.75rem;color:var(--muted);">PNG, JPG, WEBP — מדחסות אוטומטית</span>
+                <input type="file" id="a-gallery-file" accept="image/*,.heic,.heif" multiple style="display:none;" onchange="handleGalleryUpload(this)">
+                <span style="font-size:0.75rem;color:var(--muted);">JPG, PNG, WEBP, HEIC (אייפון) — אפשר לבחור כמה ביחד</span>
               </div>
               <div id="gallery-preview" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
             </div>
@@ -2377,55 +2377,55 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
         <div class="form-row full">
           <div class="form-group">
             <label>תמונות לגוף הכתבה (עד 10) — קישורי URL</label>
-            <style id="bimg-style">.bimg-list{display:flex;flex-direction:column;gap:10px}.bimg-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--border,#e5e5e5);border-radius:12px;background:rgba(255,255,255,.55)}.bimg-num{width:26px;height:26px;border-radius:50%;background:#12141a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}.bimg-row .bimg-url{min-width:0}.bimg-row .bimg-file{max-width:220px;font-size:13px}.bimg-row .bimg-cap{grid-column:1/-1;width:100%;font-size:16px!important;line-height:1.5;padding:11px 14px!important;min-height:46px;direction:rtl;text-align:right;unicode-bidi:plaintext}.bimg-warn{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#b45309;background:#fff4e5;border:1px solid #f5b971;border-radius:8px;padding:6px 10px}.bimg-warn button{border:0;background:#b45309;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}@media (max-width:640px){.bimg-row{grid-template-columns:30px minmax(0,1fr)}.bimg-row .bimg-file{grid-column:2/-1;max-width:none}}body.dark-mode .bimg-row{background:var(--dm-surface,#1a1a1a);border-color:var(--dm-border,#2a2a2a)}</style><div class="bimg-list">
+            <style id="bimg-style">.bimg-list{display:flex;flex-direction:column;gap:10px}.bimg-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--border,#e5e5e5);border-radius:12px;background:rgba(255,255,255,.55)}.bimg-num{width:26px;height:26px;border-radius:50%;background:#12141a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}.bimg-row .bimg-url{min-width:0}.bimg-row .bimg-file{max-width:220px;font-size:13px}.bimg-row .bimg-cap{grid-column:1/-1;width:100%;font-size:16px!important;line-height:1.5;padding:11px 14px!important;min-height:46px;direction:rtl;text-align:right;unicode-bidi:plaintext}.bimg-warn{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#b45309;background:#fff4e5;border:1px solid #f5b971;border-radius:8px;padding:6px 10px}.bimg-warn button{border:0;background:#b45309;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}@media (max-width:640px){.bimg-row{grid-template-columns:30px minmax(0,1fr)}.bimg-row .bimg-file{grid-column:2/-1;max-width:none}}body.dark-mode .bimg-row{background:var(--dm-surface,#1a1a1a);border-color:var(--dm-border,#2a2a2a)}</style><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;"><label for="body-img-multi" style="display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:1.5px dashed var(--border);border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:600;">📷 העלה כמה תמונות בבת אחת</label><input type="file" id="body-img-multi" accept="image/*,.heic,.heif" multiple style="display:none;" onchange="handleBodyImgMulti(this)"><span class="form-hint">נכנסות למשבצות הפנויות לפי הסדר</span></div><div class="bimg-list">
               <div class="bimg-row">
                 <span class="bimg-num">1</span>
-                <input type="url" id="body-img-1" class="bimg-url" placeholder="קישור לתמונה 1"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 1)">
+                <input type="url" id="body-img-1" class="bimg-url" placeholder="קישור לתמונה 1"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 1)">
                 <input type="text" id="body-img-cap-1" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 1">
               </div>
               <div class="bimg-row">
                 <span class="bimg-num">2</span>
-                <input type="url" id="body-img-2" class="bimg-url" placeholder="קישור לתמונה 2"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 2)">
+                <input type="url" id="body-img-2" class="bimg-url" placeholder="קישור לתמונה 2"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 2)">
                 <input type="text" id="body-img-cap-2" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 2">
               </div>
               <div class="bimg-row">
                 <span class="bimg-num">3</span>
-                <input type="url" id="body-img-3" class="bimg-url" placeholder="קישור לתמונה 3"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 3)">
+                <input type="url" id="body-img-3" class="bimg-url" placeholder="קישור לתמונה 3"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 3)">
                 <input type="text" id="body-img-cap-3" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 3">
               </div>
               <div class="bimg-row">
                 <span class="bimg-num">4</span>
-                <input type="url" id="body-img-4" class="bimg-url" placeholder="קישור לתמונה 4"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 4)">
+                <input type="url" id="body-img-4" class="bimg-url" placeholder="קישור לתמונה 4"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 4)">
                 <input type="text" id="body-img-cap-4" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 4">
               </div>
               <div class="bimg-row">
                 <span class="bimg-num">5</span>
-                <input type="url" id="body-img-5" class="bimg-url" placeholder="קישור לתמונה 5"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 5)">
+                <input type="url" id="body-img-5" class="bimg-url" placeholder="קישור לתמונה 5"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 5)">
                 <input type="text" id="body-img-cap-5" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 5">
               </div>
               <div class="bimg-row">
                 <span class="bimg-num">6</span>
-                <input type="url" id="body-img-6" class="bimg-url" placeholder="קישור לתמונה 6"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 6)">
+                <input type="url" id="body-img-6" class="bimg-url" placeholder="קישור לתמונה 6"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 6)">
                 <input type="text" id="body-img-cap-6" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 6">
               </div>
               <div class="bimg-row">
                 <span class="bimg-num">7</span>
-                <input type="url" id="body-img-7" class="bimg-url" placeholder="קישור לתמונה 7"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 7)">
+                <input type="url" id="body-img-7" class="bimg-url" placeholder="קישור לתמונה 7"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 7)">
                 <input type="text" id="body-img-cap-7" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 7">
               </div>
               <div class="bimg-row">
                 <span class="bimg-num">8</span>
-                <input type="url" id="body-img-8" class="bimg-url" placeholder="קישור לתמונה 8"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 8)">
+                <input type="url" id="body-img-8" class="bimg-url" placeholder="קישור לתמונה 8"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 8)">
                 <input type="text" id="body-img-cap-8" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 8">
               </div>
               <div class="bimg-row">
                 <span class="bimg-num">9</span>
-                <input type="url" id="body-img-9" class="bimg-url" placeholder="קישור לתמונה 9"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 9)">
+                <input type="url" id="body-img-9" class="bimg-url" placeholder="קישור לתמונה 9"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 9)">
                 <input type="text" id="body-img-cap-9" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 9">
               </div>
               <div class="bimg-row">
                 <span class="bimg-num">10</span>
-                <input type="url" id="body-img-10" class="bimg-url" placeholder="קישור לתמונה 10"><input type="file" accept="image/*" class="bimg-file" onchange="handleBodyImgUpload(this, 10)">
+                <input type="url" id="body-img-10" class="bimg-url" placeholder="קישור לתמונה 10"><input type="file" accept="image/*,.heic,.heif" class="bimg-file" onchange="handleBodyImgUpload(this, 10)">
                 <input type="text" id="body-img-cap-10" class="bimg-cap" dir="rtl" autocomplete="off" placeholder="כיתוב לתמונה 10">
               </div>
             </div>
@@ -2771,7 +2771,7 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
 <!-- סדר קריטי: app.js ראשון — האתר מצייר תוכן מיד גם אם ה-CDN של supabase איטי/חסום; הספרייה מתחברת כשתגיע -->
 <script src="/comparison.js" defer></script>
 <script src="/docx-import.js?v=20261206a" defer></script>
-<script src="/app.js?v=20261206a" defer></script>
+<script src="/app.js?v=20261206b" defer></script>
 <script src="/ads.js" defer></script>
 <script src="/news.js?v=20261116a" defer></script>
 <script src="/cars-admin.js?v=20261116b" defer></script>
