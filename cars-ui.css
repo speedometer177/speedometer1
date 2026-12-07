@@ -1694,3 +1694,7 @@ html.fs-lock{overflow:hidden}
 .cx-js .cp:not(.is-in) .cp-years{opacity:0}
 .cp.is-in .cp-years{animation:cpFadeUp .9s var(--e-out) .85s both}
 @media(prefers-reduced-motion:reduce){.cp .cp-years{opacity:1!important;animation:none!important}}
+
+/* הגנה קבועה מגלישה אופקית במובייל: שום תוכן רחב לא יזיז את הדף הצידה */
+body.cx>header,body.cx>main,body.cx>footer{overflow-x:clip}
+@media(max-width:360px){.cx-header-in{gap:10px}.cx-header-tools{gap:6px}}
