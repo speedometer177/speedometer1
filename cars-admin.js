@@ -2277,14 +2277,15 @@
     return { year_from: f && f <= Number(yearTo) ? f : Number(yearTo), generation: g || null };
   }
   /* ערכי טופס לשנתון קודם: הכל מהמפרט הישן. מהדגם הנוכחי רק הזהות (כתובת, יצרן, דגם) ושדות תוכן שהמפרט לא נותן */
-  function olderYearValues(car, ex) {
+  function olderYearValues(car, ex, prev) {
+    prev = prev || {}; // מה שכבר שמור לשנתון הזה: משלים שדות שאין במפרט
     const out = {};
     ALL_FIELDS.forEach(function (f) {
       const k = f.key, oldV = car[k], newV = ex[k];
       if (k === 'slug' || k === 'brand' || k === 'model') out[k] = oldV;
       else if (k === 'discontinued') out[k] = false;
       else if (k === 'category' || k === 'description' || k === 'importer' || k === 'country_of_origin') out[k] = isEmptyVal(newV) ? oldV : newV;
-      else out[k] = newV;
+      else out[k] = isEmptyVal(newV) ? (isEmptyVal(prev[k]) ? newV : prev[k]) : newV;
     });
     out.year = Number(ex.year);
     return out;
@@ -2346,9 +2347,19 @@
     if (!car) { alert('הרכב שהטיוטה מעדכנת לא נמצא (אולי נמחק).'); return; }
     const ex = Object.assign({}, draft.extracted_data || {});
     ex.torque = exTorqueKgm(ex);
+    /* מפרט בלי שנתון: לא מנחשים (עדכון רגיל היה דורס את הדגם הנוכחי) — שואלים */
+    if (!Number(ex.year)) {
+      const a = prompt('במפרט לא מופיע שנתון. לאיזה שנתון הוא?\nהדגם באתר הוא ' + car.year + '.\n• שנתון קודם (למשל ' + (Number(car.year) - 1) + '): יישמר כעמוד "יד שנייה" ולא ייגע בדגם הנוכחי.\n• ' + car.year + ': עדכון של הדגם הנוכחי.', '');
+      if (!a || !(Number(a) >= 1950 && Number(a) <= 2100)) { alert('בלי שנתון אי אפשר לפתוח את המפרט. הטיוטה נשארת ממתינה.'); return; }
+      ex.year = Number(a);
+    }
     /* מפרט של שנתון קודם (07.12.2026): לא נוגע בדגם הנוכחי. נשמר כשנתון קודם (car_versions) עם עמוד משלו */
     const olderYear = Number(ex.year) && car.year && Number(ex.year) < Number(car.year) ? Number(ex.year) : null;
-    const merged = olderYear ? olderYearValues(car, ex) : mergeForUpdate(car, ex);
+    /* שנתון קודם שכבר שמור: התמונות, הגרסאות והטווח שלו הם ברירת המחדל (לא של הדגם הנוכחי) */
+    let ov = null;
+    if (olderYear) { const r = await client.from('car_versions').select('snapshot,year_from,generation').eq('car_id', car.id).eq('year', olderYear).maybeSingle(); ov = (r && r.data) || null; }
+    const ovs = (ov && ov.snapshot) || {};
+    const merged = olderYear ? olderYearValues(car, ex, ovs) : mergeForUpdate(car, ex);
     const exTrims = Array.isArray(ex.trims) ? ex.trims.filter(function (t) { return t && t.name; }) : [];
     const exEq = ex.equipment && Array.isArray(ex.equipment.groups) && ex.equipment.groups.length ? ex.equipment : null;
     const carHl = Array.isArray(car.highlights) ? car.highlights : [];
@@ -2357,12 +2368,17 @@
     const genPhotos = Array.isArray(draft.photo_urls) ? draft.photo_urls.filter(Boolean) : [];
     const newGen = isNewerYear(car, ex);
     if (newGen && genPhotos.length) photos = genPhotos.slice();
+    if (olderYear) { // שנתון קודם: רק התמונות שהועלו עם המפרט הישן, או אלה שכבר שמורות לשנתון — לעולם לא של הדגם הנוכחי
+      const ovPh = (ovs.gallery_images || []).slice(); if (ovs.image_main && ovPh.indexOf(ovs.image_main) === -1) ovPh.unshift(ovs.image_main);
+      photos = genPhotos.length ? genPhotos.slice() : ovPh;
+    }
+    const fresh = newGen || !!olderYear;
     currentFormState = {
       mode: 'update', carId: car.id, draftId: draft.id, olderYear: olderYear, carYear: car.year,
-      photos: photos, mainPhoto: newGen && genPhotos.length ? photos[0] : (car.image_main || photos[0] || null), cutout: newGen ? null : (car.image_cutout || null), colorImages: newGen ? {} : (car.color_images || {}),
-      trims: trimsToKgm(exTrims.length ? exTrims : (newGen ? [] : car.trims)),
-      equipment: JSON.parse(JSON.stringify(exEq || (newGen ? {} : car.equipment) || {})),
-      highlights: JSON.parse(JSON.stringify(newGen ? (ex.highlights || []) : (carHl.length ? carHl : (ex.highlights || [])))),
+      photos: photos, mainPhoto: fresh ? (photos[0] || null) : (car.image_main || photos[0] || null), cutout: fresh ? (olderYear ? (ovs.image_cutout || null) : null) : (car.image_cutout || null), colorImages: fresh ? {} : (car.color_images || {}),
+      trims: trimsToKgm(exTrims.length ? exTrims : (olderYear ? (ovs.trims || []) : newGen ? [] : car.trims)),
+      equipment: JSON.parse(JSON.stringify(exEq || (olderYear ? ovs.equipment : newGen ? {} : car.equipment) || {})),
+      highlights: JSON.parse(JSON.stringify(fresh ? (ex.highlights || []) : (carHl.length ? carHl : (ex.highlights || [])))),
       verification: draftVerifications[draft.id],
     };
     renderCarForm('update', merged, draftVerifications[draft.id]);
@@ -2372,7 +2388,7 @@
       '<div class="form-block" id="car-prevgen"><h3>📅 הדור הקודם עובר לעמוד משלו</h3><div style="font-size:0.8rem;line-height:1.6;">הנתונים שיש היום באתר (שנתון ' + car.year + ') יישמרו כעמוד נפרד <span dir="ltr">/car/' + escapeAttr(car.slug) + '/' + car.year + '/</span> עם "יד שנייה" בכותרת. כאן קובעים את הטווח של <b>הדור הקודם בלבד</b>. את הטווח של הדור החדש קובעים בשדה "הדור הזה שווק משנת" בטופס למטה.</div>' +
       genInputsHtml(car.year, Number(car.year_from) || car.year, '') + '</div>');
     if (host && host.firstChild) host.firstChild.insertAdjacentHTML('afterend', olderYear
-      ? '<div class="form-block" id="car-update-diff"><h3>📅 שנתון קודם: ' + escapeAttr(car.brand + ' ' + car.model + ' ' + olderYear) + '</h3><div style="font-size:0.8rem;line-height:1.6;">המפרט הזה של שנתון ' + olderYear + ', והדגם באתר הוא ' + car.year + '. השמירה <b>לא משנה</b> את הדגם הנוכחי: השנתון יישמר כשנתון קודם, יקבל עמוד ייעודי לחיפוש בגוגל (<span dir="ltr">/car/' + escapeAttr(car.slug) + '/' + olderYear + '/</span>), "יד שנייה" בכותרת, ובשורת המחיר "הרכב אינו משווק כרכב חדש" עם המחיר כחדש. במאגר הוא לא יופיע ככרטיס נפרד, רק בבורר השנתונים בעמוד הדגם.</div>' + genInputsHtml(olderYear, olderYear, '') + '</div>'
+      ? '<div class="form-block" id="car-update-diff"><h3>📅 שנתון קודם: ' + escapeAttr(car.brand + ' ' + car.model + ' ' + olderYear) + '</h3><div style="font-size:0.8rem;line-height:1.6;">המפרט הזה של שנתון ' + olderYear + ', והדגם באתר הוא ' + car.year + '. השמירה <b>לא משנה</b> את הדגם הנוכחי: השנתון יישמר כשנתון קודם, יקבל עמוד ייעודי לחיפוש בגוגל (<span dir="ltr">/car/' + escapeAttr(car.slug) + '/' + olderYear + '/</span>), "יד שנייה" בכותרת, ובשורת המחיר "הרכב אינו משווק כרכב חדש" עם המחיר כחדש. במאגר הוא לא יופיע ככרטיס נפרד, רק בבורר השנתונים בעמוד הדגם.</div>' + genInputsHtml(olderYear, (ov && ov.year_from) || olderYear, (ov && ov.generation) || '') + '</div>'
       : updateDiffHtml(car, merged, ex, exTrims.length, eqTxt));
     const slug = document.getElementById('car-f-slug');
     if (slug) { slug.readOnly = true; slug.style.opacity = '.6'; slug.title = 'בעדכון ממפרט הכתובת לא משתנה (שומר על הקישורים והדירוג בגוגל)'; }
