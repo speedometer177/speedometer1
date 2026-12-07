@@ -64,6 +64,7 @@
     dongfeng:{name:'Dongfeng',he:'דונגפנג',alt:['דונגפנג','דונג פנג']},
     deepal:{name:'Deepal',he:'דיפאל',alt:['דיפאל']},
     denza:{name:'Denza',he:'דנזה',alt:['דנזה']},
+    lepas:{name:'Lepas',he:'לפאס',alt:['לפאס','לאפס','chery lepas']},
     honda:{name:'Honda',he:'הונדה',alt:['הונדה']},
     hongqi:{name:'Hongqi',he:"הונגצ'י",alt:["הונגצ'י",'הונגצי']},
     wey:{name:'WEY',he:'וואי',alt:['וואי','ויי']},

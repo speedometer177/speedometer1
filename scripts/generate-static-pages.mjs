@@ -1203,7 +1203,8 @@ function comparePairs(cars) {
      גם אם דגם חדש שנוסף קרוב יותר במחיר ודוחק אותם מהבחירה האוטומטית. הכתובת נשארת זהה לכתובת המקורית. */
   const bySlug = new Map(cars.map(c => [c.slug, c]));
   for (const [s1, s2] of [...PINNED_COMPARE_PAIRS, ...existingComparePairs(bySlug)]) {
-    const a = bySlug.get(s1), b = bySlug.get(s2); if (!a || !b) continue;
+    const byOld = s => cars.find(c => Array.isArray(c.old_slugs) && c.old_slugs.indexOf(s) !== -1);
+    const a = bySlug.get(s1) || byOld(s1), b = bySlug.get(s2) || byOld(s2); if (!a || !b || a === b) continue;
     const [x, y] = [a, b].sort((m, n) => String(m.slug).localeCompare(String(n.slug))); const k = `${x.slug}-vs-${y.slug}`;
     if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y }); }
   }
@@ -1211,11 +1212,22 @@ function comparePairs(cars) {
 }
 /* השוואות שכבר קיימות באתר (מהבנייה הקודמת) נשמרות תמיד, כל עוד שני הדגמים במאגר: כך השוואה שגוגל כבר מכיר
    לא נעלמת כשמחיר משתנה או כשנוסף מתחרה קרוב יותר. התוצאה: מספר ההשוואות רק גדל. נקרא לפני שהתיקייה נמחקת ונבנית מחדש. */
+const COMPARE_RENAMES = new Map(); // כתובת השוואה ישנה → חדשה
 function existingComparePairs(bySlug) {
   let dirs = [];
   try { dirs = readdirSync(COMPARE_OUT_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name); } catch (e) { return []; }
+  /* רכב שהכתובת שלו השתנתה (old_slugs): ההשוואה ממשיכה תחת הכתובת החדשה, והישנה מפנה אליה */
+  const cur = new Map();
+  for (const [slug, c] of bySlug) { cur.set(slug, slug); for (const o of (Array.isArray(c.old_slugs) ? c.old_slugs : [])) if (o && !bySlug.has(o)) cur.set(String(o), slug); }
   const out = [];
-  for (const k of dirs) { const i = k.indexOf('-vs-'); if (i < 1) continue; const a = k.slice(0, i), b = k.slice(i + 4); if (bySlug.has(a) && bySlug.has(b)) out.push([a, b]); }
+  for (const k of dirs) {
+    const i = k.indexOf('-vs-'); if (i < 1) continue;
+    const a = cur.get(k.slice(0, i)), b = cur.get(k.slice(i + 4));
+    if (!a || !b || a === b) continue;
+    out.push([a, b]);
+    const nk = [a, b].sort((m, n) => m.localeCompare(n)).join('-vs-');
+    if (nk !== k) COMPARE_RENAMES.set(k, nk);
+  }
   return out;
 }
 const PINNED_COMPARE_PAIRS = [
@@ -1400,6 +1412,16 @@ async function writeComparePages(carTemplate) {
     await writeFile(path.join(dir, 'index.html'), buildComparePage(carTemplate, p, PAIRS_BY_CAR), 'utf-8');
   }
   console.log(`⚖️  נכתבו ${COMPARE_PAIRS.length} עמודי השוואה תחת /compare/{a}-vs-{b}/.`);
+  const live = new Set(COMPARE_PAIRS.map(p => p.key));
+  let r = 0;
+  for (const [oldKey, newKey] of COMPARE_RENAMES) {
+    if (live.has(oldKey) || !live.has(newKey) || !/^[a-z0-9-]+$/.test(oldKey)) continue;
+    const to = `/compare/${newKey}/`, dir = path.join(COMPARE_OUT_DIR, oldKey);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'index.html'), `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>השוואה | ספידומטר</title><link rel="canonical" href="${SITE}${to}"><meta http-equiv="refresh" content="0; url=${to}"><script>location.replace(${JSON.stringify(to)}+location.search+location.hash)</script></head><body><p>ההשוואה עברה לכתובת חדשה: <a href="${to}">${to}</a></p></body></html>`, 'utf-8');
+    r++;
+  }
+  if (r) console.log(`↪️  נכתבו ${r} הפניות מכתובות השוואה ישנות.`);
 }
 
 /* ─── עמוד המאגר (cars-list.html) ───

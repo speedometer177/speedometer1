@@ -2294,7 +2294,12 @@
   function looksLikeOtherCar(car, ex) {
     const b1 = normTok(car.brand), b2 = normTok(ex.brand), m1 = normTok(car.model), m2 = normTok(ex.model);
     const brandOk = !b2.length || b1.some(function (t) { return b2.indexOf(t) !== -1 || b2.some(function (u) { return u.indexOf(t) === 0 || t.indexOf(u) === 0; }); });
-    const modelOk = !m2.length || m1.some(function (t) { return m2.indexOf(t) !== -1; });
+    /* שם הדגם בעברית במקום אחד ובאנגלית במקום אחר ("נירו היברידי" / "Niro Hybrid") — אין מה להשוות מילה במילה:
+       בודקים מול הכתובת (slug) של הרכב, שתמיד באנגלית */
+    const heb = function (a) { return a.some(function (t) { return /[\u0590-\u05ff]/.test(t); }); };
+    const slugTok = normTok(String(car.slug || '').replace(/-/g, ' '));
+    const modelOk = !m2.length || m1.some(function (t) { return m2.indexOf(t) !== -1; }) ||
+      m2.some(function (t) { return /[a-z]/.test(t) && slugTok.indexOf(t) !== -1; }) || (heb(m1) !== heb(m2) && !m2.some(function (t) { return /[a-z]/.test(t); }));
     return !(brandOk && modelOk);
   }
   const shortVal = function (v) {
