@@ -723,7 +723,7 @@ function realImages(c) {
 }
 /* השם העברי של הדגם, כפי שנכתב ב-meta_title ("טויוטה C-HR 2025 | ..." → "טויוטה C-HR") */
 function carHeName(c) {
-  const fromMeta = String(c.meta_title || '').split('|')[0].replace(/\b20\d\d\b/g, '').replace(/\s+/g, ' ').trim();
+  const fromMeta = String(c.meta_title || '').split('|')[0].replace(/\b(19|20)\d\d\s*[-–]\s*(19|20)\d\d\b/g, '').replace(/\b20\d\d\b/g, '').replace(/\s+/g, ' ').trim();
   if (/[\u05d0-\u05ea]/.test(fromMeta)) return fromMeta;
   /* כותרת בלי עברית (למשל "Kia Niro Hybrid" שהגיעה מהמפרט): שם המותג בעברית + הדגם כפי שהוזן במאגר */
   const b = BRAND_BY_KEY.get(brandKeyOf(c.brand));
