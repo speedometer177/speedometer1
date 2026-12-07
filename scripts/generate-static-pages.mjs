@@ -724,6 +724,11 @@ function realImages(c) {
 /* השם העברי של הדגם, כפי שנכתב ב-meta_title ("טויוטה C-HR 2025 | ..." → "טויוטה C-HR") */
 function carHeName(c) {
   const fromMeta = String(c.meta_title || '').split('|')[0].replace(/\b20\d\d\b/g, '').replace(/\s+/g, ' ').trim();
+  if (/[\u05d0-\u05ea]/.test(fromMeta)) return fromMeta;
+  /* כותרת בלי עברית (למשל "Kia Niro Hybrid" שהגיעה מהמפרט): שם המותג בעברית + הדגם כפי שהוזן במאגר */
+  const b = BRAND_BY_KEY.get(brandKeyOf(c.brand));
+  const model = String(c.model || '').trim();
+  if (b && b.he && model) return `${b.he} ${model}`;
   return fromMeta || `${c.brand} ${c.model}`;
 }
 /* שמות המותגים בעברית וכתיבים חלופיים ("מזדה", "שקודה") נקראים מ-cars-core.js, המקור היחיד שלהם באתר.
@@ -973,6 +978,7 @@ function buildCarSeoBlock(c, allCars) {
 
   const facts = [];
   if (hasText(c.category)) facts.push(esc(String(c.category)));
+  if (!c.__cur && num(c.year_from) && num(c.year_from) < num(c.year)) facts.push(`משווק בישראל מאז ${num(c.year_from)}`);
   if (notNewC(c)) facts.push(notNewTxt(c));
   else if (num(c.price)) facts.push('מחיר בישראל: החל מ-' + formatPriceILS(num(c.price)) + (num(c.price_top) > num(c.price) ? ' ועד ' + formatPriceILS(num(c.price_top)) : ''));
   if (num(c.horsepower)) facts.push('הספק ' + num(c.horsepower) + ' כ"ס');
@@ -1116,6 +1122,7 @@ function groupByBrand(cars) {
   for (const c of cars) { const info = brandInfo(c); if (!info.key) continue; if (!groups.has(info.key)) groups.set(info.key, { info, cars: [] }); groups.get(info.key).cars.push(c); }
   return Array.from(groups.values());
 }
+const BRAND_CMP_CSS = '<style id="sp-bcmp-css">.sp-bcmp{margin:44px 0 8px}.sp-bcmp-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}.sp-bcmp-top h2{margin:0;font-size:1.1rem;font-weight:800}.sp-bcmp-top span{font-size:.8rem;color:#6b7785}.sp-bcmp ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.sp-bcmp a{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px 10px;padding:12px 14px 10px;border:1px solid rgba(16,38,61,.12);border-radius:14px;background:#fff;color:#10263d;text-decoration:none;transition:transform .2s,box-shadow .2s,border-color .2s}.sp-bcmp a:hover,.sp-bcmp a:focus-visible{transform:translateY(-2px);border-color:#e30613;box-shadow:0 10px 24px rgba(16,38,61,.10)}.sp-bc-n{font-size:.84rem;font-weight:700;line-height:1.3;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.sp-bcmp i{font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.04em;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#10263d;color:#fff;transition:background .2s,transform .2s}.sp-bcmp a:hover i{background:#e30613;transform:rotate(-8deg) scale(1.08)}.sp-bcmp small{grid-column:1/-1;text-align:center;font-size:.72rem;color:#6b7785;border-top:1px dashed rgba(16,38,61,.12);padding-top:7px}.sp-bcmp small b{display:inline-block;transition:transform .2s;color:#e30613}.sp-bcmp a:hover small b{transform:translateX(-4px)}@media(prefers-reduced-motion:reduce){.sp-bcmp a,.sp-bcmp i,.sp-bcmp small b{transition:none}}</style>';
 const BRAND_STATIC_CSS = '<style id="sp-bstat-css">.sp-bstat{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.sp-bstat a{display:block;padding:16px;border:1px solid rgba(16,38,61,.14);border-radius:16px;background:#fff;color:#10263D;text-decoration:none}.sp-bstat b{display:block;font-size:1.05rem}.sp-bstat span{display:block;opacity:.7;font-size:.88rem;margin-top:4px}</style>';
 function hydrateBrandPage(hubHtml, g) {
   const { info, cars } = g, url = `${SITE}/cars/${encodeURIComponent(info.key)}/`;
@@ -1140,9 +1147,12 @@ function hydrateBrandPage(hubHtml, g) {
     `<span>${[hasText(c.category) ? esc(String(c.category)) : '', c.discontinued ? notNewTxt(c) : numOf(c.price) ? 'החל מ-' + formatPriceILS(numOf(c.price)) : ''].filter(Boolean).join(' · ')}</span></a></li>`).join('');
   const seenCmp = new Set(), brandCmps = [];
   for (const c of cars) for (const p of (PAIRS_BY_CAR.get(c.slug) || [])) if (!seenCmp.has(p.key)) { seenCmp.add(p.key); brandCmps.push(p); }
-  const cmpList = brandCmps.slice(0, 12).map(p => `<li><a href="/compare/${esc(p.key)}/"><b>${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}</b><span>השוואת מחיר ומפרט</span></a></li>`).join('');
-  const cmpBlock = cmpList ? `<h2 style="margin:28px 0 0;font-size:1.25rem">השוואות של ${esc(info.he || info.name)} מול המתחרים</h2><ul class="sp-bstat">${cmpList}</ul>` : '';
-  html = injectBetween(html, 'BRAND_STATIC', `${BRAND_STATIC_CSS}<ul id="sp-brand-static" class="sp-bstat">${list}</ul>${cmpBlock}`);
+  /* השוואות (07.12.2026): בתחתית העמוד, מתחת לרשת הדגמים — כרטיסים קטנים "א VS ב" שמזמינים לחיצה */
+  const shown = brandCmps.slice(0, 12);
+  const cmpList = shown.map(p => `<li><a href="/compare/${esc(p.key)}/" title="${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}: השוואת מחיר ומפרט"><span class="sp-bc-n">${esc(carHeName(p.a))}</span><i aria-hidden="true">VS</i><span class="sp-bc-n">${esc(carHeName(p.b))}</span><small>השוואת מחיר ומפרט <b aria-hidden="true">←</b></small></a></li>`).join('');
+  const cmpBlock = cmpList ? `${BRAND_CMP_CSS}<section class="sp-bcmp" aria-labelledby="sp-bcmp-h"><div class="sp-bcmp-top"><h2 id="sp-bcmp-h">${esc(info.he || info.name)} מול המתחרים</h2><span>${shown.length} השוואות ראש בראש</span></div><ul>${cmpList}</ul></section>` : '';
+  html = injectBetween(html, 'BRAND_STATIC', `${BRAND_STATIC_CSS}<ul id="sp-brand-static" class="sp-bstat">${list}</ul>`);
+  html = html.includes('<!-- BUILD:BRAND_CMP:START -->') ? injectBetween(html, 'BRAND_CMP', cmpBlock) : html;
   html = injectBetween(html, 'CARS_INDEX', '');
   const ld = [
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url, description: desc, inLanguage: 'he',

@@ -68,7 +68,7 @@
       { key: 'brand', label: 'יצרן *', type: 'text', required: true },
       { key: 'model', label: 'דגם *', type: 'text', required: true },
       { key: 'year', label: 'שנה *', type: 'number', required: true },
-      { key: 'year_from', label: 'הדור הזה שווק משנת', type: 'number', fromDraft: false, hint: 'לבורר השנים: דגם 2027 שהדור שלו התחיל ב-2026 → 2026. ריק = שנה אחת' },
+      { key: 'year_from', label: 'שווק בישראל משנת', type: 'number', fromDraft: false, hint: 'דגם ששווק מ-2024 יופיע גם בחיפוש ובסינון של 2024-2025, שם בלי מחיר ועם "הדגם אינו נמכר כרכב חדש". ריק = רק השנתון' },
       { key: 'category', label: 'קטגוריה/סגמנט', type: 'text', placeholder: "לדוגמה: קרוסאובר קומפקטי" },
       { key: 'slug', label: 'כתובת URL (slug) *', type: 'text', required: true, placeholder: 'brand-model', hint: 'אותיות אנגליות קטנות ומקפים בלבד' },
       { key: 'discontinued', label: 'סטטוס בישראל', type: 'select', fromDraft: false,

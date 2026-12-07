@@ -280,7 +280,7 @@
     c._seven = /7\s*מקומות|7 מושבים|שבעה מושבים/.test(String(c.category || '')) || num(c.seats) >= 7;
     c._suv = /קרוסאובר|SUV|פנאי שטח|ג'יפ/i.test(String(c.category || ''));
     c._name = [b.name, b.he, ...(b.alt || []), c.model, String(c._slug).replace(/-/g, ' ')].join(' ').toLowerCase();
-    c._search = [b.name, b.he, ...(b.alt || []), c.model, c.category, c.engine, c.year, String(c._slug).replace(/-/g, ' '), c._pt ? PT[c._pt].label : '']
+    c._search = [b.name, b.he, ...(b.alt || []), c.model, c.category, c.engine, c.year, c.year_from || '', String(c._slug).replace(/-/g, ' '), c._pt ? PT[c._pt].label : '']
       .join(' ').toLowerCase();
     return c;
   }
@@ -357,7 +357,9 @@
     const name = c._brand.name + ' ' + c.model;
     const line = [engineLiters(c), c._pts && c._pts.length ? c._pts.map(p => PT[p].label).join(' / ') : null, gearShort(c)].filter(Boolean);
     if (!line.length && num(c.horsepower)) line.push(fmtNum(c.horsepower) + ' כ״ס');
-    const price = c.discontinued ? null : fmtPrice(c.price); // לא משווק כרכב חדש = בלי מחיר
+    /* בסינון לשנה שקודמת לשנתון שבמאגר (דגם 2026 בסינון 2024): בלי מחיר, "הדגם אינו נמכר כרכב חדש" */
+    const pastYear = !!(opts.yearView && num(c.year) && opts.yearView < num(c.year));
+    const price = (c.discontinued || pastYear) ? null : fmtPrice(c.price); // לא משווק כרכב חדש = בלי מחיר
     const inCmp = Compare.has(c._slug), fav = Fav.has(c._slug);
     return '<article class="cx-card" data-slug="' + esc(c._slug) + '"' + (opts.i != null ? ' style="--i:' + opts.i + '"' : '') + (opts.reveal ? ' data-reveal' : '') + '>' +
       '<a class="cx-card-link" href="' + esc(c._url) + '" aria-label="' + esc(name) + ' — לעמוד הדגם"></a>' +
@@ -369,7 +371,7 @@
       '<div class="cx-card-body">' +
         '<h3 class="cx-card-name">' + mix(name) + '</h3>' +
         (line.length ? '<div class="cx-card-meta">' + line.map(m => '<span>' + mix(m) + '</span>').join('') + '</div>' : '') +
-        '<div class="cx-price">' + (price ? '<small>מ-</small><b class="cx-num">' + price + '</b>' : '<small>' + (c.discontinued ? 'הרכב אינו משווק כרכב חדש' + (fmtPrice(c.price) ? '<br>מחיר כחדש שנת ' + esc(c.year || '') + ': ' + fmtPrice(c.price) : '') : 'מחיר טרם פורסם') + '</small>') + '</div>' +
+        '<div class="cx-price">' + (price ? '<small>מ-</small><b class="cx-num">' + price + '</b>' : pastYear ? '<small>הדגם אינו נמכר כרכב חדש · <bdi>' + esc(opts.yearView) + '</bdi></small>' : '<small>' + (c.discontinued ? 'הרכב אינו משווק כרכב חדש' + (fmtPrice(c.price) ? '<br>מחיר כחדש שנת ' + esc(c.year || '') + ': ' + fmtPrice(c.price) : '') : 'מחיר טרם פורסם') + '</small>') + '</div>' +
         '<span class="cx-card-cta" aria-hidden="true">לפרטים נוספים ' + ICO.arrow + '</span>' +
       '</div></article>';
   }

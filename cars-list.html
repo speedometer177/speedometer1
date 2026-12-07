@@ -203,6 +203,7 @@
         </div>
         <div class="cx-chips" id="r-chips"></div>
         <div class="cx-grid cx-grid--auto cx-grid--anim" id="r-grid"></div>
+<!-- BUILD:BRAND_CMP:START --><!-- BUILD:BRAND_CMP:END -->
       </div>
       <div class="cx-brandgrid" id="r-brands" hidden></div>
     </div>
@@ -241,7 +242,7 @@
   </div>
 </section>
 
-<script src="/cars-core.js?v=16"></script>
+<script src="/cars-core.js?v=17"></script>
 <script>
 /* ═══ ספידומטר — מאגר הרכבים, דף הבית (v4, 29.10.2026) ═══ */
 (function () {
@@ -249,6 +250,9 @@
   const S = window.SPCars, $ = id => document.getElementById(id), esc = S.esc;
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NEW_FROM = 2025; // עמוד מותג: הדגמים החדשים בישראל 2025-2026
+  /* השנים שהדגם שווק בישראל (07.12.2026): מ"שווק בישראל משנת" (year_from) ועד השנתון במאגר.
+     דגם 2026 ששווק מ-2024 מופיע גם בסינון 2024 ו-2025, אבל שם בלי מחיר ("הדגם אינו נמכר כרכב חדש") */
+  const yearsOf = c => { const t = S.num(c.year); if (!t) return []; const f = Math.max(Math.min(S.num(c.year_from) || t, t), t - 30); const a = []; for (let y = t; y >= f; y--) a.push(y); return a; };
   let CARS = [];
   const TAGS = { suv: { label: 'קרוסאובר / SUV', test: c => c._suv }, seven: { label: '7 מושבים', test: c => c._seven } };
   const DRIVES = { awd: 'הנעה כפולה', fwd: 'הנעה קדמית', rwd: 'הנעה אחורית' };
@@ -316,7 +320,7 @@
     if (q.pmax && (pr == null || pr > q.pmax)) return false;
     if (q.fav && !S.Fav.has(c._slug)) return false;
     if (q.year === 'all') return true;
-    if (q.year) return String(c.year) === q.year;
+    if (q.year) return yearsOf(c).indexOf(+q.year) !== -1;
     if (q.brand.length === 1 && !q.q) return (S.num(c.year) || 0) >= NEW_FROM;
     return true;
   }
@@ -478,7 +482,7 @@
       document.title = t + ' | מאגר הרכבים | ספידומטר';
       setCanon(location.origin + HUB);
     }
-    const yrs = Array.from(new Set(CARS.filter(c => !q.brand.length || q.brand.indexOf(c._brand.key) !== -1).map(c => S.num(c.year)).filter(y => y >= NEW_FROM))).sort();
+    const yrs = Array.from(new Set([].concat.apply([], CARS.filter(c => !q.brand.length || q.brand.indexOf(c._brand.key) !== -1).map(yearsOf)))).sort();
     $('r-years').innerHTML = single && yrs.length > 1 ? [''].concat(yrs.map(String)).map(y => '<button type="button" class="cx-pick" style="height:38px" data-year="' + y + '" aria-pressed="' + ((q.year || '') === y) + '">' + (y || yrs[0] + '-' + yrs[yrs.length - 1]) + '</button>').join('') : '';
     $('r-sort').value = q.sort;
     const fn = fsActive(q); $('r-fn').hidden = !fn; $('r-fn').textContent = fn || '';
@@ -494,7 +498,8 @@
       if (q.pmax) chips.push(['pmax', '', 'עד ' + S.fmtPrice(q.pmax)]);
     }
     $('r-chips').innerHTML = chips.map(c => '<button type="button" class="cx-chip" data-chip="' + c[0] + '" data-val="' + esc(c[1]) + '">' + esc(c[2]) + ' <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>').join('');
-    $('r-grid').innerHTML = view.length ? view.map((c, i) => S.card(c, { i })).join('') :
+    const yv = q.year && q.year !== 'all' ? +q.year : null;
+    $('r-grid').innerHTML = view.length ? view.map((c, i) => S.card(c, { i, yearView: yv })).join('') :
       '<div class="cx-empty">' + S.lineCar() + '<h3>' + (q.fav ? 'עוד לא שמרתם רכבים' : single ? 'דגמי המותג יתווספו למאגר בקרוב' : 'לא נמצאו דגמים') + '</h3><p>' + (q.fav ? 'לחצו על הלב בכרטיס של רכב כדי לשמור אותו כאן.' : single ? 'אנחנו מוסיפים דגמים חדשים ישירות ממפרטי היבואנים.' : 'נסו להסיר אחד המסננים או לחפש מחדש.') + '</p><a class="cx-btn cx-btn--dark cx-btn--sm" href="/cars-list.html" data-route="">חזרה למאגר</a></div>';
   }
 
