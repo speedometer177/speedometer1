@@ -14,14 +14,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>try{if(top!==self)top.location.replace(self.location.href);}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous" defer></script>
-<!-- Google Analytics GA4 — נטען אחרי window.load כדי לא להתחרות במשאבי ה-LCP -->
-<script>
-window.dataLayer=window.dataLayer||[];
-function gtag(){dataLayer.push(arguments);}
-gtag('js',new Date());
-gtag('config','G-9H371FM362',{page_title:document.title,page_location:window.location.href});
-window.addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-9H371FM362';document.head.appendChild(s);},1200);});
-</script>
+<!-- Google Analytics GA4: /sp-ga.js (כותרת נכונה, מעברי עמוד, בלי ביקורי המנהל) -->
+<script src="/sp-ga.js?v=1" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- BUILD:HERO_PRELOAD:START --><link rel="preload" as="image" href="https://wsrv.nl/?url=https%3A%2F%2Fkaykrrnmykqrfhawgtqt.supabase.co%2Fstorage%2Fv1%2Fobject%2Fpublic%2Farticle-images%2F1792397101778-ok6x14.webp&amp;w=1000&amp;fit=cover&amp;output=webp&amp;q=82" fetchpriority="high"><!-- BUILD:HERO_PRELOAD:END -->
 <meta name="description" content="נתוני הלמ&quot;ס ל-2025 מראים כי הנסועה השנתית הגיעה ל-69.3 מיליארד ק&quot;מ (עלייה של 2.6%). ב-20 השנים האחרונות גדלה הנסועה ב-66% וצי הרכב הוכפל, מול גידול של 31% בלבד בשטח הכבישים. רכבים חשמליים (4.9% מהצי) אחראים ל-7% מהנסועה.">
@@ -2784,10 +2778,11 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
 <!-- סדר קריטי: app.js ראשון — האתר מצייר תוכן מיד גם אם ה-CDN של supabase איטי/חסום; הספרייה מתחברת כשתגיע -->
 <script src="/comparison.js" defer></script>
 <script src="/docx-import.js?v=20261206a" defer></script>
-<script src="/app.js?v=20261206b" defer></script>
+<script src="/app.js?v=20261208a" defer></script>
 <script src="/ads.js" defer></script>
 <script src="/news.js?v=20261116a" defer></script>
-<script src="/cars-admin.js?v=20261207e" defer></script>
+<script src="/sp-reports.js?v=1" defer></script>
+<script src="/cars-admin.js?v=20261208a" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer onload="window.__initSb&&window.__initSb()"></script>
 
 
