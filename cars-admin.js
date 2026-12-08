@@ -1783,6 +1783,74 @@
     if (draft) await openUpdateForm(draft);
     return true;
   }
+  /* ═══ כותרות לגוגל בעברית, אוטומטית לכל רכב (08.12.2026) ═══
+     ישראלים מחפשים "קיה נירו 2026 מחיר" — בעברית, עם שנה ועם המילה מחיר. המפרט מגיע בדרך כלל באנגלית,
+     ולכן: שם המותג בעברית (מטבלת המותגים של האתר, cars-core.js), מונחי הנעה מתורגמים, שנה, ותיאור עם המספרים שאנשים מחפשים.
+     כותרת שכבר כתובה בעברית לא נדרסת; מתעדכנת רק השנה שבה. */
+  let HE_BRANDS = null;
+  function loadHeBrands() {
+    if (HE_BRANDS) return Promise.resolve(HE_BRANDS);
+    return fetch('/cars-core.js', { cache: 'force-cache' }).then(function (r) { return r.text(); }).then(function (src) {
+      const map = {}; const rx = /^\s*['"]?([a-z0-9_-]+)['"]?\s*:\s*\{\s*name\s*:\s*'([^']+)'\s*,\s*he\s*:\s*(?:'([^']+)'|"([^"]+)")/gm; let m;
+      while ((m = rx.exec(src))) map[m[1]] = m[3] || m[4];
+      return (HE_BRANDS = map);
+    }).catch(function () { return (HE_BRANDS = {}); });
+  }
+  const hasHe = function (t) { return /[א-ת]/.test(String(t || '')); };
+  function brandHe(brand) {
+    const k = String(brand || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9֐-׿]+/g, '');
+    const key = (HE_BRANDS && HE_BRANDS[k]) ? k : (k === 'mercedesbenz' ? 'mercedes' : k);
+    return (HE_BRANDS && HE_BRANDS[key]) || String(brand || '').trim();
+  }
+  /* שמות דגמים נפוצים כפי שכותבים אותם בעברית בישראל. מילה שלא ברשימה נשארת באנגלית (ואפשר לתקן בטופס לפני השמירה) */
+  const MODEL_HE = { niro: 'נירו', sportage: "ספורטאז'", picanto: 'פיקנטו', sorento: 'סורנטו', ceed: "סיד", xceed: "אקסיד", stonic: 'סטוניק', seltos: 'סלטוס',
+    tiggo: 'טיגו', pro: 'פרו', arrizo: 'אריזו', enyaq: 'אניאק', elroq: 'אלרוק', octavia: 'אוקטביה', kamiq: 'קאמיק', karoq: 'קארוק', kodiaq: 'קודיאק', superb: 'סופרב', fabia: 'פאביה', scala: 'סקאלה', enaqy: 'אנאקי',
+    corolla: 'קורולה', cross: 'קרוס', yaris: 'יאריס', camry: 'קאמרי', highlander: 'היילנדר', 'land': 'לנד', cruiser: 'קרוזר', tucson: 'טוסון', kona: 'קונה', elantra: 'אלנטרה', ioniq: 'איוניק', santa: 'סנטה', fe: 'פה', i10: 'i10', i20: 'i20',
+    seal: 'סיל', atto: 'אטו', dolphin: 'דולפין', sealion: 'סילאיון', song: 'סונג', tang: 'טאנג', han: 'האן', outlander: 'אאוטלנדר', eclipse: 'אקליפס', asx: 'ASX',
+    tiguan: 'טיגואן', golf: 'גולף', polo: 'פולו', passat: 'פאסאט', touareg: 'טוארג', arona: 'ארונה', ibiza: 'איביזה', leon: 'לאון', formentor: 'פורמנטור', born: 'בורן', tavascan: 'טאבסקן', ateca: 'אטקה', terramar: 'טרמאר',
+    crosstrek: 'קרוסטרק', forester: 'פורסטר', outback: 'אאוטבק', impreza: 'אימפרזה', solterra: 'סולטרה', model: 'מודל', coupe: 'קופה', 'coupé': 'קופה', sportback: 'ספורטבק',
+    duster: 'דאסטר', jogger: "ג'וגר", sandero: 'סנדרו', bigster: 'ביגסטר', juke: "ג'וק", qashqai: 'קשקאי', 'x-trail': 'אקס-טרייל', jazz: "ג'אז", civic: 'סיוויק', 'c-hr': 'C-HR',
+    rav4: 'RAV4', sharan: 'שראן', clio: 'קליאו', captur: 'קפצ\'ור', austral: 'אוסטרל', megane: 'מגאן', zs: 'ZS', hs: 'HS', marvel: 'מארוול', cyberster: 'סייברסטר', emgrand: 'אמגרנד', coolray: 'קולריי', monjaro: 'מונג\'רו', starray: 'סטארריי' };
+  function modelHe(model) {
+    const isNew = /\bnew\b/i.test(String(model || ''));
+    const out = String(model || '').trim().replace(/\bnew\b/ig, ' ')
+      .split(/\s+/).map(function (w) { const k = w.toLowerCase(); return MODEL_HE[k] || w; }).join(' ');
+    return (out
+      .replace(/\bplug[\s-]?in\s*hybrid\b|\bphev\b|\bdm-?i\b/ig, 'פלאג-אין')
+      .replace(/\b(e?rev|range\s*extender)\b/ig, 'מאריך טווח')
+      .replace(/\bfull\s*hybrid\b|\bhybrid\b|\bhev\b/ig, 'היברידי')
+      .replace(/\belectric\b|\bbev\b/ig, 'חשמלי')
+      .replace(/\s+/g, ' ').trim()) + (isNew ? ' החדשה' : '');
+  }
+  function seoName(v) { return (brandHe(v.brand) + ' ' + modelHe(v.model)).replace(/\s+/g, ' ').trim(); }
+  function seoTitle(v) { return seoName(v) + (v.year ? ' ' + v.year : '') + ': מחיר, מפרט וביקורת | ספידומטר'; }
+  function seoDesc(v) {
+    const n = seoName(v) + (v.year ? ' ' + v.year : ''), num = function (x) { const k = Number(String(x == null ? '' : x).replace(/[^\d.]/g, '')); return isFinite(k) && k > 0 ? k : null; };
+    const bits = [];
+    if (num(v.price)) bits.push('מחיר החל מ-₪' + num(v.price).toLocaleString('en-US'));
+    if (num(v.horsepower)) bits.push(num(v.horsepower) + ' כ"ס');
+    if (num(v.range_ev)) bits.push('טווח ' + num(v.range_ev) + ' ק"מ');
+    else if (num(v.fuel_consumption)) bits.push(num(v.fuel_consumption) + ' ל\'/100 ק"מ');
+    if (num(v.acceleration_0_100)) bits.push('0-100 ב-' + num(v.acceleration_0_100) + ' שנ\'');
+    return (n + ' בישראל' + (bits.length ? ': ' + bits.join(', ') : '') + '. מפרט טכני מלא, גרסאות, אבזור ובטיחות.').slice(0, 158);
+  }
+  /* ממלא/מתקן את שדות ה-SEO: אם אין עברית בכותרת — כותרת חדשה; אם יש — רק השנה מתעדכנת */
+  function autoSeo(v) {
+    if (!v) return v;
+    const t = String(v.meta_title || '');
+    if (!t.trim() || !hasHe(t.split('|')[0])) v.meta_title = seoTitle(v);
+    else if (v.year) v.meta_title = t.replace(/\b20\d\d(?:\s*[-–]\s*20\d\d)?\b/, String(v.year));
+    const d = String(v.meta_description || '');
+    if (!d.trim() || !hasHe(d) || /^[^א-ת]*(מפרט טכני מלא עבור|המפרט הטכני המלא של|גלה את)/.test(d)) v.meta_description = seoDesc(v);
+    else if (v.year) v.meta_description = d.replace(/\b20\d\d\b/, String(v.year));
+    return v;
+  }
+  function setSeoFields(v) {
+    const t = document.getElementById('car-f-meta_title'), d = document.getElementById('car-f-meta_description');
+    if (t && v.meta_title) t.value = v.meta_title;
+    if (d && v.meta_description) d.value = v.meta_description;
+  }
+  loadHeBrands();
   function noZeroPrice(v) { ['price', 'price_top'].forEach(function (k) { if (v && (v[k] === 0 || v[k] === '0')) v[k] = null; }); return v; }
   async function insertCarFromDraft(values, draftId) {
     noZeroPrice(values);
@@ -2441,6 +2509,8 @@
   function renderCarForm(mode, data, verification) {
     const host = document.getElementById('cars-form-host');
     if (!host) return;
+    /* רכב חדש או עדכון ממפרט: כותרת ותיאור לגוגל בעברית מוכנים כבר בטופס (אפשר לערוך לפני השמירה) */
+    if (data && mode !== 'edit') { const seed = Object.assign({}, data); loadHeBrands().then(function () { setSeoFields(autoSeo(seed)); }); }
     host.innerHTML = '<div class="form-block"><h3>' + (mode === 'edit' ? '✏️ עריכת רכב' : mode === 'update' ? '🔄 עדכון רכב קיים מהמפרט' : '📝 סקירת נתונים ופרסום') + '</h3>' +
       (verification && !verification.ok ? '<p style="color:var(--adm-bad,#e74c3c);font-size:0.85rem;">⚠️ נמצאו בעיות בבדיקת האימות — מסומנות ליד השדות הרלוונטיים. תקן או אמץ את ההצעות לפני הפרסום.</p>' : '') +
     '</div>' + buildFormHtml(mode, data, verification);
@@ -2490,6 +2560,7 @@
     }
 
     noZeroPrice(values);
+    await loadHeBrands(); autoSeo(values); // כותרת ותיאור לגוגל בעברית, תמיד
     normDiscontinued(values, currentFormState.carId ? (_allCarsCache || []).filter(function (c) { return c.id === currentFormState.carId; })[0] : null);
     const asOlderYear = currentFormState.mode === 'update' && currentFormState.olderYear && Number(values.year) < Number(currentFormState.carYear);
     if (!asOlderYear && (currentFormState.mode === 'edit' || currentFormState.mode === 'update') && !(await snapshotBeforeYearChange(client, currentFormState.carId, values.year))) return;

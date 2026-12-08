@@ -1955,7 +1955,7 @@ function renderCarBodyHTML(c, allCars) {
 function hydrateTemplateForCar(template, c, allCars) {
   let html = template;
   const cur = c.__cur || null; // שנתון קודם: עמוד ייעודי לחיפוש ("קיה נירו 2025"), לא מופיע ברשימות המאגר
-  const pageTitle = cur ? `${carHeName(c)} ${c.__yearLabel || c.year} יד שנייה${c.__gen ? ` (${c.__gen})` : ''}: מפרט ומחיר כחדש | ספידומטר` : (c.meta_title || `${c.brand} ${c.model} ${c.year} | ספידומטר`);
+  const pageTitle = cur ? `${carHeName(c)} ${c.__yearLabel || c.year} יד שנייה${c.__gen ? ` (${c.__gen})` : ''}: מפרט ומחיר כחדש | ספידומטר` : (/[\u05d0-\u05ea]/.test(String(c.meta_title || '').split('|')[0]) ? c.meta_title : `${carHeName(c)} ${c.year}: מחיר, מפרט וביקורת | ספידומטר`); // רשת ביטחון: כותרת בלי עברית לא מגיעה לגוגל
   const pageDesc = cur ? `${carHeName(c)} ${c.__yearLabel || c.year}${c.__gen ? ` (${c.__gen})` : ''}: מפרט מלא, גרסאות ומחיר כחדש, ומה השתנה בשנתון ${cur.year}. הרכב אינו משווק כרכב חדש.`.slice(0, 158)
     : (c.meta_description || plainTextExcerpt(c.description || '') || pageTitle);
   const canonicalUrl = cur ? `${SITE}/car/${c.slug}/${c.year}/` : `${SITE}/car/${c.slug}/`;
