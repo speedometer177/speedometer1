@@ -112,6 +112,7 @@
   }
   function trackView(id) {
     if (id == null) return;
+    try { if (localStorage.getItem('sp_no_track') === '1') return; } catch (e) {} // ביקורי המנהל לא נספרים
     try { const seen = JSON.parse(sessionStorage.getItem('sp_viewed_cars') || '[]'); if (seen.indexOf(id) !== -1) return; seen.push(id); sessionStorage.setItem('sp_viewed_cars', JSON.stringify(seen)); } catch (e) {}
     fetch('https://kaykrrnmykqrfhawgtqt.supabase.co/rest/v1/rpc/increment_car_views', { method: 'POST', headers: { apikey: 'sb_publishable_Ms6YFTnADm-qAd9617Ey9A_D3x-Zumi', Authorization: 'Bearer sb_publishable_Ms6YFTnADm-qAd9617Ey9A_D3x-Zumi', 'Content-Type': 'application/json' }, body: JSON.stringify({ car_id: id }) }).catch(() => {});
   }
