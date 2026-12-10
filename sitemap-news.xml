@@ -22,26 +22,4 @@
       <news:title>מס הספק באיטליה: מכונית חזקה תגרור קנסות תנועה יקרים יותר</news:title>
     </news:news>
   </url>
-  <url>
-    <loc>https://speedometer10.co.il/article/787/</loc>
-    <news:news>
-      <news:publication>
-        <news:name>ספידומטר</news:name>
-        <news:language>he</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-08T11:17:00.000Z</news:publication_date>
-      <news:title>קופרה לאון ופורמנטור VZ: חבילת עיצוב ABT והוזלה במחיר</news:title>
-    </news:news>
-  </url>
-  <url>
-    <loc>https://speedometer10.co.il/article/785/</loc>
-    <news:news>
-      <news:publication>
-        <news:name>ספידומטר</news:name>
-        <news:language>he</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-08T11:13:00.000Z</news:publication_date>
-      <news:title>גרסת ביצועים מחושמלת: סקודה חושפת את הקודיאק RS iV</news:title>
-    </news:news>
-  </url>
 </urlset>
