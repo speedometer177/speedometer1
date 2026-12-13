@@ -881,7 +881,7 @@
   window.togglePersonalPanel = function (kind, id) {
     const host = document.getElementById((kind === 'draft' ? 'draft-personal-' : 'car-personal-') + id);
     if (!host) return;
-    if (pState && pState.kind === kind && pState.id === id && host.innerHTML) { host.innerHTML = ''; pState = null; return; }
+    if (pState && (pState.kind === 'ver' ? 'car' : pState.kind) === kind && pState.id === id && host.innerHTML) { host.innerHTML = ''; pState = null; return; }
     document.querySelectorAll('[id^="draft-personal-"],[id^="car-personal-"]').forEach(function (el) { el.innerHTML = ''; });
     let src, photos;
     if (kind === 'draft') {
@@ -892,9 +892,15 @@
       photos = (src.gallery_images || []).slice();
       if (src.image_main && photos.indexOf(src.image_main) === -1) photos.unshift(src.image_main);
     }
+    pState = pStateFrom(kind, id, src, photos);
+    renderPersonal();
+    if (kind === 'car') pLoadVersions(id);
+  };
+  /* בניית מצב הפאנל מרשומה (רכב / טיוטה / שנתון קודם) */
+  function pStateFrom(kind, id, src, photos) {
     const f = {};
     P_TEXT.forEach(function (p) { f[p.key] = src[p.key] === undefined ? null : src[p.key]; });
-    pState = {
+    return {
       kind: kind, id: id, photos: photos, main: src.image_main && photos.indexOf(src.image_main) !== -1 ? src.image_main : (photos[0] || null),
       cutout: src.image_cutout || null, f: f,
       colors: (Array.isArray(src.colors) ? src.colors : []).filter(Boolean).slice(0, 12),
@@ -904,7 +910,36 @@
       // זיהוי (רק בטיוטה — ברכב מפורסם שינוי כתובת פוגע בקידום): יצרן/דגם/שנת דגם/כתובת
       ident: kind === 'draft' ? { brand: src.brand || '', model: src.model || '', year: src.year || '', slug: src.slug || '' } : null,
     };
-    renderPersonal();
+  }
+  /* ── שנתונים קודמים (13.12.2026): בחירה בין הדגם הנוכחי לשנתון קודם (car_versions).
+     בשנתון קודם התמונות, התמונה ללא רקע והפרטים נשמרים רק לשנתון הזה, והדגם הנוכחי לא משתנה. */
+  async function pLoadVersions(carId) {
+    const client = initCarsClient(); if (!client) return;
+    try {
+      const { data, error } = await client.from('car_versions').select('year,year_from,generation,snapshot').eq('car_id', carId).order('year', { ascending: false });
+      if (error || !pState || pState.id !== carId) return;
+      pState.vers = (data || []).map(function (v) { return { year: v.year, year_from: v.year_from, generation: v.generation, snapshot: v.snapshot || {} }; });
+      if (pState.vers.length) renderPersonal();
+    } catch (e) { /* בלי שנתונים קודמים — הפאנל עובד כרגיל */ }
+  }
+  function pVerLabel(v) { return v.year_from && v.year_from < v.year ? v.year_from + '-' + v.year : String(v.year); }
+  window.pSwitchVer = function (year) {
+    if (!pState) return;
+    const id = pState.id, vers = pState.vers || [];
+    let next;
+    if (!year) {
+      const c = (_allCarsCache || []).filter(function (x) { return x.id === id; })[0]; if (!c) return;
+      const ph = (c.gallery_images || []).slice(); if (c.image_main && ph.indexOf(c.image_main) === -1) ph.unshift(c.image_main);
+      next = pStateFrom('car', id, c, ph);
+    } else {
+      const v = vers.filter(function (x) { return x.year === year; })[0]; if (!v) return;
+      const sn = v.snapshot || {};
+      const ph = (Array.isArray(sn.gallery_images) ? sn.gallery_images : []).slice(); if (sn.image_main && ph.indexOf(sn.image_main) === -1) ph.unshift(sn.image_main);
+      next = pStateFrom('ver', id, sn, ph); next.verYear = year;
+    }
+    next.vers = vers; next._shown = true;
+    pState = next;
+    renderPersonal(year ? 'עורך את שנתון ' + escapeHtml(pVerLabel(vers.filter(function (x) { return x.year === year; })[0])) + ' — הדגם הנוכחי לא ישתנה' : '');
   };
   function pHost() { return pState ? document.getElementById((pState.kind === 'draft' ? 'draft-personal-' : 'car-personal-') + pState.id) : null; }
   // מחיר לכל גרסה: המחיר הכללי = הזול מביניהם ("החל מ"), מחיר רמה עליונה = היקר
@@ -1310,7 +1345,14 @@
         }).join(''), nImg + '/' + s.highlights.length, nImg + '/' + s.highlights.length));
     }
     // ── כותרת: שם הרכב + מד מוכנות ──
-    const nm = s.ident || (_allCarsCache || []).filter(function (c) { return c.id === s.id; })[0] || (_draftsCache[s.id] && _draftsCache[s.id].extracted_data) || {};
+    const curVer = s.kind === 'ver' ? (s.vers || []).filter(function (x) { return x.year === s.verYear; })[0] : null;
+    const nmBase = s.ident || (_allCarsCache || []).filter(function (c) { return c.id === s.id; })[0] || (_draftsCache[s.id] && _draftsCache[s.id].extracted_data) || {};
+    const nm = curVer ? { brand: (curVer.snapshot && curVer.snapshot.brand) || nmBase.brand, model: (curVer.snapshot && curVer.snapshot.model) || nmBase.model, year: pVerLabel(curVer) } : nmBase;
+    const verTabs = (s.kind === 'car' || s.kind === 'ver') && s.vers && s.vers.length
+      ? '<div class="pp-row" style="margin:10px 0 0;gap:6px;flex-wrap:wrap;"><span class="pp-hint" style="align-self:center;margin:0;">שנתון:</span>' +
+        '<button type="button" class="pp-b sm' + (s.kind === 'car' ? ' acc' : '') + '" onclick="pSwitchVer(0)">הדגם הנוכחי' + (nmBase.year ? ' ' + escapeHtml(String(nmBase.year)) : '') + '</button>' +
+        s.vers.map(function (v) { return '<button type="button" class="pp-b sm' + (s.kind === 'ver' && s.verYear === v.year ? ' acc' : '') + '" onclick="pSwitchVer(' + Number(v.year) + ')">' + escapeHtml(pVerLabel(v)) + (v.generation ? ' · ' + escapeHtml(v.generation) : '') + '</button>'; }).join('') + '</div>'
+      : '';
     const ang = -90 + pct * 1.8;
     const arcLen = 157.08; // חצי היקף של רדיוס 50
     const ticks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (i) { const a = Math.PI * (1 - i / 10), r1 = 58, r2 = i % 5 ? 62 : 65; return '<line class="tick" x1="' + (60 + r1 * Math.cos(a)).toFixed(1) + '" y1="' + (62 - r1 * Math.sin(a)).toFixed(1) + '" x2="' + (60 + r2 * Math.cos(a)).toFixed(1) + '" y2="' + (62 - r2 * Math.sin(a)).toFixed(1) + '"/>'; }).join('');
@@ -1322,10 +1364,10 @@
     host.innerHTML = '<div class="pp' + (first ? ' is-in' : '') + '" id="pp-root">' + amb + '<div class="pp-grain"></div>' +
       '<div class="pp-hero">' +
         (s.main ? '<div class="pp-thumb"><img src="' + escapeAttr(s.main) + '" alt=""></div>' : '<div></div>') +
-        '<div><div class="pp-kind' + (s.kind === 'draft' ? '' : ' is-live') + '"><i></i>' + (s.kind === 'draft' ? 'טיוטה · לפני פרסום' : 'מפורסם באתר') + '</div>' +
+        '<div><div class="pp-kind' + (s.kind === 'draft' ? '' : ' is-live') + '"><i></i>' + (s.kind === 'draft' ? 'טיוטה · לפני פרסום' : s.kind === 'ver' ? 'שנתון קודם · יד שנייה' : 'מפורסם באתר') + '</div>' +
           '<div class="pp-title" dir="auto"><span>' + escapeHtml(nm.brand || '') + '</span> <b>' + escapeHtml(nm.model || 'רכב') + '</b>' + (nm.year ? '<em>' + escapeHtml(String(nm.year)) + '</em>' : '') + '</div>' +
-          '<div class="pp-tag">✨ פרטים אישיים — כל מה שלא מגיע מגיליון המפרט</div></div>' +
-        gauge + '<button type="button" class="pp-x" title="סגור" onclick="togglePersonalPanel(\'' + s.kind + '\',' + s.id + ')">✕</button></div>' +
+          '<div class="pp-tag">✨ פרטים אישיים — כל מה שלא מגיע מגיליון המפרט</div>' + verTabs + '</div>' +
+        gauge + '<button type="button" class="pp-x" title="סגור" onclick="togglePersonalPanel(\'' + (s.kind === 'ver' ? 'car' : s.kind) + '\',' + s.id + ')">✕</button></div>' +
       '<div class="pp-ph-spc" id="pp-nav-spc"></div><div class="pp-nav pp-glass" role="tablist">' + nav.map(function (n, i) { return '<button type="button" data-pp-go="' + n[0] + '"' + (i === 0 ? ' class="on"' : '') + '><i' + (n[2] ? ' class="ok"' : '') + '></i>' + n[1] + '</button>'; }).join('') + '</div>' +
       '<div class="pp-body">' + out.join('') + '</div>' +
       '<div class="pp-ph-spc" id="pp-dock-spc"></div><div class="pp-dock pp-glass"><span id="p-msg">' + (msg || '') + '</span><button type="button" id="p-save" onclick="savePersonal()">💾 שמור</button></div>' +
@@ -1525,7 +1567,15 @@
     if (s.trims.length) patch.trims = s.trims;
     const btn = document.getElementById('p-save'); if (btn) { btn.disabled = true; btn.textContent = 'שומר…'; }
     try {
-      if (s.kind === 'car') {
+      if (s.kind === 'ver') {
+        /* שנתון קודם: רק ה-snapshot של השנתון הזה מתעדכן */
+        patch.gallery_images = s.photos.slice();
+        const v = (s.vers || []).filter(function (x) { return x.year === s.verYear; })[0]; if (!v) throw new Error('השנתון לא נמצא — רענן');
+        const snap = Object.assign({}, v.snapshot || {}, patch);
+        const { error } = await client.from('car_versions').update({ snapshot: snap }).eq('car_id', s.id).eq('year', s.verYear);
+        if (error) throw new Error(error.message);
+        v.snapshot = snap;
+      } else if (s.kind === 'car') {
         patch.gallery_images = s.photos.slice();
         if (!(await snapshotBeforeYearChange(client, s.id, patch.year))) throw new Error('השמירה בוטלה');
         const { error } = await client.from('cars').update(patch).eq('id', s.id);
