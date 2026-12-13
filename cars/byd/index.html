@@ -250,7 +250,25 @@
   const NEW_FROM = 2025; // עמוד מותג: הדגמים החדשים בישראל 2025-2026
   /* השנים שהדגם שווק בישראל (07.12.2026): מ"שווק בישראל משנת" (year_from) ועד השנתון במאגר.
      דגם 2026 ששווק מ-2024 מופיע גם בסינון 2024 ו-2025, אבל שם בלי מחיר ("הדגם אינו נמכר כרכב חדש") */
-  const yearsOf = c => { const t = S.num(c.year); if (!t) return []; const f = Math.max(Math.min(S.num(c.year_from) || t, t), t - 30); const a = []; for (let y = t; y >= f; y--) a.push(y); return a; };
+  const yearsOf = c => { const t = S.num(c.year); if (!t) return []; const f = Math.max(Math.min(S.num(c.year_from) || t, t), t - 30); const a = []; for (let y = t; y >= f; y--) a.push(y);
+    /* 13.12.2026: גם השנתונים הקודמים מבורר השנים (car_versions), למשל אטו 3 2022-2025 */
+    (c._vers || []).forEach(v => { for (let y = v.to; y >= v.from; y--) if (a.indexOf(y) === -1) a.push(y); });
+    return a; };
+  /* שנתון קודם שמכסה את השנה המסוננת (ולא שייך לדור הנוכחי) */
+  const verFor = (c, y) => { if (!y || !c._vers) return null; const t = S.num(c.year), f = Math.min(S.num(c.year_from) || t, t); if (t && y >= f && y <= t) return null; return c._vers.find(v => y >= v.from && y <= v.to) || null; };
+  /* כרטיס של שנתון קודם: השם, התמונה והמנוע של אותו שנתון, קישור לעמוד השנתון, בלי מחיר */
+  const verCard = (c, v) => Object.assign({}, c, { model: v.model || c.model, image_cutout: v.cut || null, image_main: v.img || null, gallery_images: v.gal || [],
+    engine: v.engine || c.engine, transmission: v.tr || c.transmission, year: v.to, price: null, price_top: null, discontinued: true, _url: '/car/' + encodeURIComponent(c._slug) + '/' + v.year + '/' });
+  /* טעינת השנתונים הקודמים (קריאה ציבורית). כישלון לא עוצר את המאגר */
+  function loadVersions(cars) {
+    return fetch('https://kaykrrnmykqrfhawgtqt.supabase.co/rest/v1/car_versions?select=car_id,year,year_from,model:snapshot->>model,img:snapshot->>image_main,cut:snapshot->>image_cutout,gal:snapshot->gallery_images,engine:snapshot->>engine,tr:snapshot->>transmission&order=year.desc', {
+      headers: { apikey: 'sb_publishable_Ms6YFTnADm-qAd9617Ey9A_D3x-Zumi', Authorization: 'Bearer sb_publishable_Ms6YFTnADm-qAd9617Ey9A_D3x-Zumi' } })
+      .then(r => r.ok ? r.json() : []).then(rows => {
+        const byId = {}; cars.forEach(c => { byId[c.id] = c; });
+        (Array.isArray(rows) ? rows : []).forEach(r => { const c = byId[r.car_id], to = S.num(r.year); if (!c || !to) return;
+          const from = Math.max(Math.min(S.num(r.year_from) || to, to), to - 30);
+          (c._vers = c._vers || []).push({ year: to, to, from, model: r.model, img: r.img, cut: r.cut, gal: Array.isArray(r.gal) ? r.gal : [], engine: r.engine, tr: r.tr }); });
+      }).catch(e => console.warn('[cars] car_versions:', e && e.message)); }
   let CARS = [];
   const TAGS = { suv: { label: 'קרוסאובר / SUV', test: c => c._suv }, seven: { label: '7 מושבים', test: c => c._seven } };
   const DRIVES = { awd: 'הנעה כפולה', fwd: 'הנעה קדמית', rwd: 'הנעה אחורית' };
@@ -497,7 +515,7 @@
     }
     $('r-chips').innerHTML = chips.map(c => '<button type="button" class="cx-chip" data-chip="' + c[0] + '" data-val="' + esc(c[1]) + '">' + esc(c[2]) + ' <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>').join('');
     const yv = q.year && q.year !== 'all' ? +q.year : null;
-    $('r-grid').innerHTML = view.length ? view.map((c, i) => S.card(c, { i, yearView: yv })).join('') :
+    $('r-grid').innerHTML = view.length ? view.map((c, i) => { const v = verFor(c, yv); return S.card(v ? verCard(c, v) : c, { i, yearView: yv }); }).join('') :
       '<div class="cx-empty">' + S.lineCar() + '<h3>' + (q.fav ? 'עוד לא שמרתם רכבים' : single ? 'דגמי המותג יתווספו למאגר בקרוב' : 'לא נמצאו דגמים') + '</h3><p>' + (q.fav ? 'לחצו על הלב בכרטיס של רכב כדי לשמור אותו כאן.' : single ? 'אנחנו מוסיפים דגמים חדשים ישירות ממפרטי היבואנים.' : 'נסו להסיר אחד המסננים או לחפש מחדש.') + '</p><a class="cx-btn cx-btn--dark cx-btn--sm" href="/cars-list.html" data-route="">חזרה למאגר</a></div>';
   }
 
@@ -622,6 +640,7 @@
   requestAnimationFrame(() => selectTab('t-brand'));
   S.load().then(res => {
     CARS = res.cars; S.setCars(CARS);
+    loadVersions(CARS).then(() => route());
     initMarquee(); renderQuick(); renderPopular(); fillFinder(); liveCount(); route(); S.renderTray(); observe();
     const cmp = new URLSearchParams(location.search).get('compare') || ((location.hash.match(/^#compare=([^&]+)/) || [])[1] ? decodeURIComponent(location.hash.match(/^#compare=([^&]+)/)[1]) : '');
     if (cmp) S.openCompare(cmp.split(','));
