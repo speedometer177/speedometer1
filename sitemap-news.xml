@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
   <url>
+    <loc>https://speedometer10.co.il/article/802/</loc>
+    <news:news>
+      <news:publication>
+        <news:name>ספידומטר</news:name>
+        <news:language>he</news:language>
+      </news:publication>
+      <news:publication_date>2026-12-15T09:41:00.000Z</news:publication_date>
+      <news:title>ג&#39;ילי מונג&#39;רו פלאג-אין בישראל: החל מ-189,990 שקלים</news:title>
+    </news:news>
+  </url>
+  <url>
     <loc>https://speedometer10.co.il/article/800/</loc>
     <news:news>
       <news:publication>
@@ -31,17 +42,6 @@
       </news:publication>
       <news:publication_date>2026-12-13T11:29:00.000Z</news:publication_date>
       <news:title>קיה EV3 2026 – קטן מבחוץ, גדול בכל השאר</news:title>
-    </news:news>
-  </url>
-  <url>
-    <loc>https://speedometer10.co.il/article/795/</loc>
-    <news:news>
-      <news:publication>
-        <news:name>ספידומטר</news:name>
-        <news:language>he</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-13T10:25:00.000Z</news:publication_date>
-      <news:title>חיזוק מסין: מזראטי חושפת את הלבנטה 2028 החדש</news:title>
     </news:news>
   </url>
 </urlset>
