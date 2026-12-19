@@ -514,6 +514,7 @@ function buildSitemap(articles, cars = []) {
       }),
     ...groupByBrand(cars).filter(g => /^[a-z0-9\u0590-\u05ff]+$/.test(g.info.key)).map(g =>
       `<url><loc>${SITE}/cars/${encodeURIComponent(g.info.key)}/</loc><lastmod>${g.cars.map(carMod).sort().pop() || today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`),
+    ...(ALL_LIVE_ARTICLES.some(a => a.cat === 'review' && numOf(a.score)) ? [`<url><loc>${SITE}/cars/ratings/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`] : []),
     ...COMPARE_PAIRS.map(p =>
       `<url><loc>${SITE}/compare/${p.key}/</loc><lastmod>${[p.a, p.b].map(carMod).sort().pop() || today}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
     ...cars.flatMap(c => olderVersions(c).map(v =>
@@ -1086,6 +1087,15 @@ async function writeCategoryPages(rootHtml, lightRows) {
   console.log(`🗂️  נכתבו ${n} עמודי מדור (${CAT_PAGES.filter(c => lightRows.some(r => r.cat === c)).map(c => '/' + c + '/').join(' ')}).`);
 }
 
+/* 20.12.2026: עמוד הפניה כללי לכתובת שאין לה עמוד משלה (Search Console הראה 404 על /cars/, /car/, /article/
+   ועל השוואות שירדו). אותה שיטה כמו הפניות הרכב: meta refresh 0 + canonical, ש-GitHub Pages מאפשר. */
+function redirectStub(to, title) {
+  return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)} | ספידומטר</title>` +
+    `<link rel="canonical" href="${SITE}${to}"><meta http-equiv="refresh" content="0; url=${to}">` +
+    `<script>location.replace(${JSON.stringify(to)})</script></head>` +
+    `<body><p><a href="${to}">${esc(title)}</a></p></body></html>`;
+}
+
 /* ─── כתובת רכב בלי שנה: הפניה מהכתובת הישנה ───
    GitHub Pages לא תומך בהפניית 301, ולכן בכתובת הישנה נכתב עמוד זעיר שמפנה מיד לחדשה
    (meta refresh 0 + canonical — גוגל מתייחס לצירוף הזה כהפניה קבועה) ושומר על ?view= וכו'. */
@@ -1115,6 +1125,8 @@ async function writeCarRedirects(cars) {
    עד 16.11.2026 "עמוד מותג" היה ?brand=X על עמוד המאגר — אותו HTML, canonical למאגר, לא ניתן לאינדוקס.
    עכשיו לכל מותג שיש לו דגמים נבנה עמוד סטטי מאותה תבנית, עם כותרת, רשימת דגמים ומחירים משלו. */
 const BRANDS_OUT_DIR = path.join(SITE_DIR, 'cars');
+// מפתחות מותג שגוגל מצא ב-/cars/{key}/ ואינם ברשימת המותגים הראשית (Search Console, 20.12.2026)
+const EXTRA_BRAND_KEYS = ['exeed', 'gwm', 'lynkco'];
 const COMPARE_OUT_DIR = path.join(SITE_DIR, 'compare');
 const numOf = v => (v == null || v === '' || !isFinite(Number(v)) || Number(v) <= 0) ? null : Number(v);
 function groupByBrand(cars) {
@@ -1124,6 +1136,43 @@ function groupByBrand(cars) {
 }
 const BRAND_CMP_CSS = '<style id="sp-bcmp-css">.sp-bcmp{margin:44px 0 8px}.sp-bcmp-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}.sp-bcmp-top h2{margin:0;font-size:1.1rem;font-weight:800}.sp-bcmp-top span{font-size:.8rem;color:#6b7785}.sp-bcmp ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.sp-bcmp a{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px 10px;padding:12px 14px 10px;border:1px solid rgba(16,38,61,.12);border-radius:14px;background:#fff;color:#10263d;text-decoration:none;transition:transform .2s,box-shadow .2s,border-color .2s}.sp-bcmp a:hover,.sp-bcmp a:focus-visible{transform:translateY(-2px);border-color:#e30613;box-shadow:0 10px 24px rgba(16,38,61,.10)}.sp-bc-n{font-size:.84rem;font-weight:700;line-height:1.3;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.sp-bcmp i{font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.04em;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#10263d;color:#fff;transition:background .2s,transform .2s}.sp-bcmp a:hover i{background:#e30613;transform:rotate(-8deg) scale(1.08)}.sp-bcmp small{grid-column:1/-1;text-align:center;font-size:.72rem;color:#6b7785;border-top:1px dashed rgba(16,38,61,.12);padding-top:7px}.sp-bcmp small b{display:inline-block;transition:transform .2s;color:#e30613}.sp-bcmp a:hover small b{transform:translateX(-4px)}@media(prefers-reduced-motion:reduce){.sp-bcmp a,.sp-bcmp i,.sp-bcmp small b{transition:none}}</style>';
 const BRAND_STATIC_CSS = '<style id="sp-bstat-css">.sp-bstat{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.sp-bstat a{display:block;padding:16px;border:1px solid rgba(16,38,61,.14);border-radius:16px;background:#fff;color:#10263D;text-decoration:none}.sp-bstat b{display:block;font-size:1.05rem}.sp-bstat span{display:block;opacity:.7;font-size:.88rem;margin-top:4px}</style>';
+/* ─── פסקת פתיחה לעמוד מותג (20.12.2026) ───
+   נבנית אוטומטית בכל בנייה, רק מהנתונים שבמאגר: מספר דגמים, טווח מחירים, יבואן, סוגי הנעה, הדגם הנמכר ביותר.
+   נתון שחסר לא נכתב. מחוץ ל-#sp-brand-static, כי הסקריפט של המאגר מסיר את הרשימה הסטטית אחרי הטעינה. */
+const PT_HE_INTRO = { ev: 'חשמלי', bev: 'חשמלי', phev: 'פלאג-אין', hev: 'היברידי', hybrid: 'היברידי', mhev: 'היברידי מתון', erev: 'מאריך טווח', reev: 'מאריך טווח', petrol: 'בנזין', ice: 'בנזין', diesel: 'דיזל' };
+function brandIntro(info, cars) {
+  const live = cars.filter(c => !c.discontinued);
+  if (!live.length) return '';
+  const name = info.he || info.name, fmtN = n => Number(n).toLocaleString('en-US');
+  const pre = (h, t) => /^[A-Za-z0-9]/.test(t) ? `${h}-${t}` : `${h}${t}`;
+  const S = [];
+  const n = live.length;
+  S.push(`במאגר הרכבים של ספידומטר ${n === 1 ? 'דגם אחד' : n + ' דגמים'} של ${name} שמשווקים בישראל כרכב חדש`);
+  const lo = live.filter(c => numOf(c.price)).sort((x, y) => numOf(x.price) - numOf(y.price));
+  const hiOf = c => numOf(c.price_top) || numOf(c.price);
+  const hi = live.filter(hiOf).sort((x, y) => hiOf(y) - hiOf(x));
+  if (lo.length) {
+    const a = lo[0], b = hi[0];
+    if (n > 1 && b && hiOf(b) > numOf(a.price)) S.push(`המחירים מתחילים ב-${formatPriceILS(numOf(a.price))} ${pre('ב', carHeName(a))} ומגיעים עד ${formatPriceILS(hiOf(b))} ${pre('ב', carHeName(b))}`);
+    else S.push(`המחיר מתחיל ב-${formatPriceILS(numOf(a.price))}`);
+  }
+  /* יבואן: רק כשכל הדגמים שהוזן להם יבואן מסכימים. אי-התאמה במאגר (למשל אותו יבואן בעברית ובאנגלית) — לא נכתב כלום */
+  const imps = [...new Set(live.map(c => String(c.importer || '').replace(/\s*בע["״]?מ\s*$/, '').trim()).filter(Boolean))];
+  if (imps.length === 1) S.push(`היבואן בישראל: ${imps[0]}`);
+  const pts = {};
+  live.forEach(c => { const h = PT_HE_INTRO[String(c.powertrain || '').toLowerCase()]; if (h) pts[h] = (pts[h] || 0) + 1; });
+  const ptList = Object.entries(pts).sort((x, y) => y[1] - x[1]);
+  if (ptList.length === 1 && n > 1) S.push(`כל הדגמים במאגר מסוג ${ptList[0][0]}`);
+  else if (ptList.length > 1) S.push(`לפי סוג הנעה: ${ptList.map(([k, v]) => `${k} (${v})`).join(', ')}`);
+  const sold = live.filter(c => numOf(c.sales_rank) && numOf(c.sales_units) && c.sales_year).sort((x, y) => numOf(x.sales_rank) - numOf(y.sales_rank));
+  if (sold.length) { const t = sold[0]; S.push(`הדגם הנמכר ביותר של המותג במאגר הוא ${carHeName(t)}, עם ${fmtN(numOf(t.sales_units))} יחידות ב-${t.sales_year} (מקום ${numOf(t.sales_rank)} בישראל)`); }
+  const evs = live.filter(c => numOf(c.range_ev) && ['ev', 'bev'].includes(String(c.powertrain || '').toLowerCase())).sort((x, y) => numOf(y.range_ev) - numOf(x.range_ev));
+  if (evs.length) S.push(`הטווח החשמלי הארוך ביותר: ${carHeName(evs[0])}, ${numOf(evs[0].range_ev)} ק"מ לפי היצרן`);
+  const cmpN = new Set(); cars.forEach(c => (PAIRS_BY_CAR.get(c.slug) || []).forEach(p => cmpN.add(p.key)));
+  S.push(`לכל דגם יש עמוד עם מחיר, מפרט טכני ואבזור${cmpN.size ? `, ובתחתית העמוד ${cmpN.size} השוואות מול המתחרים` : ''}`);
+  return `<section id="sp-brand-intro" class="sp-bintro"><h2>${esc(name)} בישראל</h2><p>${esc(S.join('. ') + '.')}</p></section>`;
+}
+const BRAND_INTRO_CSS = '<style id="sp-bintro-css">.sp-bintro{margin:6px 0 18px;max-width:820px}.sp-bintro h2{font-size:1.15rem;font-weight:900;margin:0 0 6px}.sp-bintro p{margin:0;line-height:1.8;opacity:.9}</style>';
 function hydrateBrandPage(hubHtml, g) {
   const { info, cars } = g, url = `${SITE}/cars/${encodeURIComponent(info.key)}/`;
   const heDiff = info.he && info.he !== info.name;
@@ -1151,7 +1200,7 @@ function hydrateBrandPage(hubHtml, g) {
   const shown = brandCmps.slice(0, 12);
   const cmpList = shown.map(p => `<li><a href="/compare/${esc(p.key)}/" title="${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}: השוואת מחיר ומפרט"><span class="sp-bc-n">${esc(carHeName(p.a))}</span><i aria-hidden="true">VS</i><span class="sp-bc-n">${esc(carHeName(p.b))}</span><small>השוואת מחיר ומפרט <b aria-hidden="true">←</b></small></a></li>`).join('');
   const cmpBlock = cmpList ? `${BRAND_CMP_CSS}<section class="sp-bcmp" aria-labelledby="sp-bcmp-h"><div class="sp-bcmp-top"><h2 id="sp-bcmp-h">${esc(info.he || info.name)} מול המתחרים</h2><span>${shown.length} השוואות ראש בראש</span></div><ul>${cmpList}</ul></section>` : '';
-  html = injectBetween(html, 'BRAND_STATIC', `${BRAND_STATIC_CSS}<ul id="sp-brand-static" class="sp-bstat">${list}</ul>`);
+  html = injectBetween(html, 'BRAND_STATIC', `${BRAND_INTRO_CSS}${brandIntro(info, cars)}${BRAND_STATIC_CSS}<ul id="sp-brand-static" class="sp-bstat">${list}</ul>`);
   html = html.includes('<!-- BUILD:BRAND_CMP:START -->') ? injectBetween(html, 'BRAND_CMP', cmpBlock) : html;
   html = injectBetween(html, 'CARS_INDEX', '');
   const ld = [
@@ -1178,6 +1227,21 @@ async function writeBrandPages(cars) {
     await writeFile(path.join(dir, 'index.html'), demoteHubHero(hydrateBrandPage(hub, g)), 'utf-8');
   }
   console.log(`🏷️  נכתבו ${groups.length} עמודי מותג תחת /cars/{brand}/.`);
+  /* 20.12.2026: /cars/ עצמו החזיר 404 (Search Console) — מפנה למאגר הרכבים. */
+  await mkdir(BRANDS_OUT_DIR, { recursive: true });
+  await writeFile(path.join(BRANDS_OUT_DIR, 'index.html'), redirectStub('/cars-list.html', 'מאגר הרכבים'), 'utf-8');
+  /* 20.12.2026: כ-80 מותגים בלי דגמים במאגר (BMW, טסלה, וולוו...) — גוגל הגיע ל-/cars/{key}/ שלהם וקיבל 404.
+     לכל מותג מוכר בלי דגמים נכתבת הפניה למאגר. כשמוסיפים לו דגם, הוא מקבל עמוד אמיתי במקומה באופן אוטומטי. */
+  const built = new Set(groups.map(g => g.info.key));
+  const known = new Set([...BRAND_BY_KEY.keys(), ...EXTRA_BRAND_KEYS]);
+  let bs = 0;
+  for (const k of known) {
+    if (built.has(k) || !/^[a-z0-9]+$/.test(k)) continue;
+    await mkdir(path.join(BRANDS_OUT_DIR, k), { recursive: true });
+    await writeFile(path.join(BRANDS_OUT_DIR, k, 'index.html'), redirectStub('/cars-list.html', 'מאגר הרכבים'), 'utf-8');
+    bs++;
+  }
+  console.log(`↪️  נכתבו ${bs} הפניות למותגים בלי דגמים במאגר.`);
   return groups;
 }
 
@@ -1231,6 +1295,8 @@ function existingComparePairs(bySlug) {
   return out;
 }
 const PINNED_COMPARE_PAIRS = [
+  // 20.12.2026: שתי השוואות שגוגל מצא וירדו (404) — חוזרות כעמודים קבועים.
+  ['baic-b30', 'icaur-v27-reev'], ['chery-tiggo-9-pro-phev', 'xpeng-l03'],
   ['kia-sportage-hybrid', 'toyota-corolla-cross'], ['byd-atto3', 'toyota-chr'], ['kia-sportage-hybrid', 'subaru-crosstrek'], ['mg-hs-hybrid', 'seat-arona'],
   ['jaecoo-5-hybrid', 'kia-niro-hybrid'], ['kia-niro-hybrid', 'mg-hs-hybrid'], ['byd-atto3', 'byd-seal-u'], ['byd-atto3', 'kia-sportage-hybrid'],
   ['byd-seal-u', 'kia-sportage-hybrid'], ['hyundai-kona', 'toyota-chr'], ['hyundai-tucson-hybrid', 'jaecoo-j7-phev'], ['hyundai-tucson-hybrid', 'mitsubishi-outlander'],
@@ -1265,7 +1331,7 @@ const CMP_ROWS = [
   ['אחריות', c => hasText(c.warranty) ? String(c.warranty) : null, v => v, null],
   ['יבואן', c => hasText(c.importer) ? String(c.importer) : null, v => v, null],
 ];
-const CMP_CSS = '<style id="sp-cmp-css">.sp-cmp{max-width:980px;margin:0 auto;padding:22px 18px 10px;color:var(--ink,#10263D)}.sp-cmp .cx-crumbs{font-size:.85rem;opacity:.75;margin-bottom:10px}.sp-cmp .cx-crumbs a{color:inherit}.sp-cmp h1{font-size:clamp(1.5rem,4vw,2.3rem);font-weight:900;letter-spacing:-.02em;line-height:1.15;margin:0 0 10px}.sp-cmp-lead{line-height:1.75;margin:0 0 20px;max-width:70ch}.sp-cmp-heads{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}.sp-cmp-head{border:1px solid rgba(16,38,61,.14);border-radius:18px;padding:14px;background:#fff;text-decoration:none;color:inherit;display:block}.sp-cmp-head img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px}.sp-cmp-head b{display:block;font-size:1.05rem;line-height:1.3}.sp-cmp-head span{display:block;opacity:.7;font-size:.88rem;margin-top:3px}.sp-cmp table{width:100%;border-collapse:collapse;background:#fff;border:1px solid rgba(16,38,61,.14);border-radius:18px;overflow:hidden;border-spacing:0}.sp-cmp th,.sp-cmp td{padding:11px 12px;border-bottom:1px solid rgba(16,38,61,.09);text-align:start;vertical-align:top;font-size:.94rem}.sp-cmp thead th{background:#10263D;color:#fff;font-weight:700}.sp-cmp tbody th{font-weight:500;opacity:.75;width:30%}.sp-cmp tr:last-child td,.sp-cmp tr:last-child th{border-bottom:0}.sp-cmp td.win{font-weight:800;color:#0a7d4d}.sp-cmp-cta{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}.sp-cmp-cta a{display:inline-block;padding:12px 18px;border-radius:99px;font-weight:700;text-decoration:none;border:1px solid rgba(16,38,61,.25);color:inherit}.sp-cmp-cta a.pri{background:#e8001d;border-color:#e8001d;color:#fff}.sp-cmp h2{font-size:1.1rem;font-weight:800;margin:26px 0 10px}.sp-cmp-more{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.sp-cmp-more a{display:inline-block;padding:8px 14px;border-radius:99px;border:1px solid rgba(16,38,61,.25);color:inherit;text-decoration:none;font-size:.9rem;font-weight:600}.sp-cmp small{display:block;opacity:.65;margin-top:14px;line-height:1.6}@media(max-width:560px){.sp-cmp{padding:16px 12px 6px}.sp-cmp th,.sp-cmp td{padding:9px 8px;font-size:.86rem}.sp-cmp tbody th{width:28%}.sp-cmp-head{padding:10px}}</style>';
+const CMP_CSS = '<style id="sp-cmp-css">.sp-cmp{max-width:980px;margin:0 auto;padding:22px 18px 10px;color:var(--ink,#10263D)}.sp-cmp .cx-crumbs{font-size:.85rem;opacity:.75;margin-bottom:10px}.sp-cmp .cx-crumbs a{color:inherit}.sp-cmp h1{font-size:clamp(1.5rem,4vw,2.3rem);font-weight:900;letter-spacing:-.02em;line-height:1.15;margin:0 0 10px}.sp-cmp-lead{line-height:1.75;margin:0 0 20px;max-width:70ch}.sp-cmp-heads{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}.sp-cmp-head{border:1px solid rgba(16,38,61,.14);border-radius:18px;padding:14px;background:#fff;text-decoration:none;color:inherit;display:block}.sp-cmp-head img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px}.sp-cmp-head b{display:block;font-size:1.05rem;line-height:1.3}.sp-cmp-head span{display:block;opacity:.7;font-size:.88rem;margin-top:3px}.sp-cmp table{width:100%;border-collapse:collapse;background:#fff;border:1px solid rgba(16,38,61,.14);border-radius:18px;overflow:hidden;border-spacing:0}.sp-cmp th,.sp-cmp td{padding:11px 12px;border-bottom:1px solid rgba(16,38,61,.09);text-align:start;vertical-align:top;font-size:.94rem}.sp-cmp thead th{background:#10263D;color:#fff;font-weight:700}.sp-cmp tbody th{font-weight:500;opacity:.75;width:30%}.sp-cmp tr:last-child td,.sp-cmp tr:last-child th{border-bottom:0}.sp-cmp td.win{font-weight:800;color:#0a7d4d}.sp-cmp-cta{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}.sp-cmp-cta a{display:inline-block;padding:12px 18px;border-radius:99px;font-weight:700;text-decoration:none;border:1px solid rgba(16,38,61,.25);color:inherit}.sp-cmp-cta a.pri{background:#e8001d;border-color:#e8001d;color:#fff}.sp-cmp h2{font-size:1.1rem;font-weight:800;margin:26px 0 10px}.sp-cmp-more{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.sp-cmp-more a{display:inline-block;padding:8px 14px;border-radius:99px;border:1px solid rgba(16,38,61,.25);color:inherit;text-decoration:none;font-size:.9rem;font-weight:600}.sp-cmp small{display:block;opacity:.65;margin-top:14px;line-height:1.6}@media(max-width:560px){.sp-cmp{padding:16px 12px 6px}.sp-cmp th,.sp-cmp td{padding:9px 8px;font-size:.86rem}.sp-cmp tbody th{width:28%}.sp-cmp-head{padding:10px}}.sp-cmp-verdict{margin:26px 0 8px;padding:18px 20px;border-radius:16px;background:rgba(232,0,29,.05);border-inline-start:4px solid #e8001d}.sp-cmp-verdict h2{margin:0 0 10px;font-size:1.25rem;font-weight:900}.sp-cmp-verdict p{margin:0 0 10px;line-height:1.75}</style>';
 function cmpFacts(a, b) {
   const A = carHeName(a), B = carHeName(b), out = [];
   const diff = (get, unit, wordHigh, min) => { const x = get(a), y = get(b); if (!x || !y || x === y) return; const hi = x > y ? A : B, d = Math.round(Math.abs(x - y) * 10) / 10; if (d >= (min || 0)) out.push(`${wordHigh.replace('%s', hi).replace('%d', unit === '₪' ? formatPriceILS(d) : d + ' ' + unit)}`); };
@@ -1276,10 +1342,124 @@ function cmpFacts(a, b) {
   diff(c => numOf(c.range_ev), 'ק"מ', 'ל-%s טווח חשמלי ארוך ב-%d', 1);
   return out;
 }
+/* ─── "השורה התחתונה" בעמוד השוואה (20.12.2026) ───
+   פסקאות ניתוח שנבנות אוטומטית לכל השוואה, קיימת ועתידית, רק מהנתונים שבמאגר: אין מספר שלא מופיע בשני הרכבים,
+   ואין השוואה בין נתונים שנמדדו אחרת (מומנט, דירוג בטיחות בשיטות שונות). נתון שחסר באחד הרכבים לא נכתב. */
+function cmpVerdict(a, b) {
+  if (a.discontinued || b.discontinued || a.__notNew || b.__notNew) return [];
+  const A = carHeName(a), B = carHeName(b);
+  /* תחילית עברית לפני שם (ל/ב/ו): לפני שם שמתחיל באות לטינית או בספרה מוסיפים מקף — "ל-BYD" */
+  const pre = (h, name) => /^[A-Za-z0-9]/.test(name) ? `${h}-${name}` : `${h}${name}`;
+  const fmtN = n => Number(n).toLocaleString('en-US');
+  const r1 = n => Math.round(n * 10) / 10;
+  const sec = n => Number(n).toFixed(1);
+  const pick = get => { const x = get(a), y = get(b); return (x && y) ? [x, y] : null; };
+  const adv = { a: [], b: [] }; // יתרונות לפסקת "למי מתאים"
+  const give = (aWins, txt) => adv[aWins ? 'a' : 'b'].push(txt);
+  const paras = [];
+
+  /* 1. שוק ומחיר */
+  const s1 = [];
+  const su = pick(c => numOf(c.sales_units)), sr = pick(c => numOf(c.sales_rank));
+  if (su && sr && a.sales_year && String(a.sales_year) === String(b.sales_year)) {
+    s1.push(`ב-${a.sales_year} ${A} נמכר ב-${fmtN(su[0])} יחידות (מקום ${sr[0]} בישראל), ${pre('ו', B)} ב-${fmtN(su[1])} יחידות (מקום ${sr[1]})`);
+  }
+  const p = pick(c => numOf(c.price));
+  if (p && Math.abs(p[0] - p[1]) >= 3000) {
+    const lo = p[0] < p[1];
+    s1.push(`מחיר הכניסה של ${lo ? A : B} נמוך ב-${formatPriceILS(Math.abs(p[0] - p[1]))}: ${formatPriceILS(lo ? p[0] : p[1])} מול ${formatPriceILS(lo ? p[1] : p[0])}`);
+    give(lo, 'מחיר כניסה נמוך');
+  } else if (p) {
+    s1.push(`שני הדגמים פותחים במחיר דומה: ${formatPriceILS(p[0])} ${pre('ל', A)} ו-${formatPriceILS(p[1])} ${pre('ל', B)}`);
+  }
+  const pt = pick(c => numOf(c.price_top));
+  if (p && pt && pt[0] > p[0] && pt[1] > p[1] && Math.abs(pt[0] - pt[1]) >= 3000 && (p[0] < p[1]) !== (pt[0] < pt[1])) {
+    const lo = pt[0] < pt[1];
+    s1.push(`בגרסאות הגימור העליונות התמונה מתהפכת: ${lo ? A : B} מגיע עד ${formatPriceILS(lo ? pt[0] : pt[1])}, מול ${formatPriceILS(lo ? pt[1] : pt[0])}`);
+  }
+  if (s1.length) paras.push(s1.join('. ') + '.');
+
+  /* 2. הנעה, ביצועים וצריכה */
+  const s2 = [];
+  const hp = pick(c => numOf(c.horsepower)), acc = pick(c => numOf(c.acceleration_0_100));
+  const hpGap = hp && Math.abs(hp[0] - hp[1]) >= 10, accGap = acc && Math.abs(acc[0] - acc[1]) >= 0.5;
+  if (hpGap) {
+    const hi = hp[0] > hp[1], hiAcc = acc ? (hi ? acc[0] : acc[1]) : null, loAcc = acc ? (hi ? acc[1] : acc[0]) : null;
+    let t = `${pre('ל', hi ? A : B)} הספק גבוה יותר, ${hi ? hp[0] : hp[1]} כ"ס מול ${hi ? hp[1] : hp[0]}`;
+    if (acc && !accGap) { t += `, אבל זמני התאוצה ל-100 קמ"ש כמעט זהים (${sec(acc[0])} מול ${sec(acc[1])} שניות)`; give(hi, 'הספק גבוה'); }
+    else if (acc && hiAcc < loAcc) { t += `, והוא גם מאיץ ל-100 קמ"ש מהר יותר: ${sec(hiAcc)} שניות מול ${sec(loAcc)}`; give(hi, 'ביצועים'); }
+    else if (acc) { t += `, אבל דווקא ${hi ? B : A} מאיץ ל-100 קמ"ש מהר יותר: ${sec(loAcc)} שניות מול ${sec(hiAcc)}`; give(hi, 'הספק גבוה'); give(!hi, 'תאוצה מהירה'); }
+    else give(hi, 'הספק גבוה');
+    s2.push(t);
+  } else if (accGap) {
+    const fa = acc[0] < acc[1];
+    s2.push(`${fa ? A : B} מהיר יותר ל-100 קמ"ש: ${sec(fa ? acc[0] : acc[1])} שניות מול ${sec(fa ? acc[1] : acc[0])}`); give(fa, 'תאוצה מהירה');
+  }
+  const plug = c => !!numOf(c.range_ev); // פלאג-אין/חשמלי: צריכה בתקן אחר, לא משווים מול היברידי רגיל
+  const fu = plug(a) === plug(b) ? pick(c => numOf(c.fuel_consumption)) : null;
+  if (fu && Math.abs(fu[0] - fu[1]) >= 0.3) {
+    const lo = fu[0] < fu[1];
+    s2.push(`בצריכת הדלק ${lo ? A : B} חסכוני יותר: ${lo ? fu[0] : fu[1]} ליטר ל-100 ק"מ מול ${lo ? fu[1] : fu[0]}`); give(lo, 'צריכת דלק נמוכה');
+  }
+  if (plug(a) !== plug(b)) {
+    const pa = plug(a);
+    s2.push(`${pa ? A : B} מציע גם נסיעה חשמלית, עם טווח של ${numOf((pa ? a : b).range_ev)} ק"מ לפי היצרן`); give(pa, 'נסיעה חשמלית');
+  }
+  const rg = pick(c => numOf(c.range_ev));
+  if (rg && Math.abs(rg[0] - rg[1]) >= 10) {
+    const hi = rg[0] > rg[1];
+    s2.push(`הטווח החשמלי של ${hi ? A : B} ארוך יותר: ${hi ? rg[0] : rg[1]} ק"מ מול ${hi ? rg[1] : rg[0]}`); give(hi, 'טווח חשמלי ארוך');
+  }
+  const dt = c => String(c.drive_type || '');
+  const awd = c => /awd|4x4|4wd|כפולה|ארבע/i.test(dt(c)), fwdToo = c => /קדמ|קידמ|fwd/i.test(dt(c));
+  const driveHe = c => /אחור|rwd/i.test(dt(c)) ? 'הנעה אחורית' : fwdToo(c) ? 'הנעה קדמית' : null;
+  if (a.drive_type && b.drive_type && awd(a) !== awd(b)) {
+    const w = awd(a), W = w ? a : b, O = w ? b : a, oName = w ? B : A;
+    const other = driveHe(O);
+    s2.push(`${w ? A : B} מוצע ${fwdToo(W) ? 'גם בגרסה עם הנעה כפולה' : 'עם הנעה כפולה'}${other ? `, ${pre('ו', oName)} ב${other} בלבד` : ''}`); give(w, 'הנעה כפולה');
+  }
+  if (s2.length) paras.push(s2.join('. ') + '.');
+
+  /* 3. מידות ומרחב */
+  const s3 = [];
+  const ln = pick(c => numOf(c.length));
+  if (ln && Math.abs(ln[0] - ln[1]) >= 50) {
+    const hi = ln[0] > ln[1];
+    s3.push(`${hi ? A : B} ארוך יותר ב-${r1(Math.abs(ln[0] - ln[1]) / 10)} ס"מ (${fmtN(hi ? ln[0] : ln[1])} מ"מ מול ${fmtN(hi ? ln[1] : ln[0])})`); give(hi, 'מידות גדולות יותר');
+  }
+  const wb = pick(c => numOf(c.wheelbase));
+  if (wb && Math.abs(wb[0] - wb[1]) >= 30) {
+    const hi = wb[0] > wb[1];
+    s3.push(`בסיס הגלגלים של ${hi ? A : B} ארוך ב-${fmtN(Math.abs(wb[0] - wb[1]))} מ"מ`);
+  }
+  const tr = pick(c => numOf(c.trunk_volume));
+  if (tr && Math.abs(tr[0] - tr[1]) >= 20) {
+    const hi = tr[0] > tr[1];
+    s3.push(`תא המטען של ${hi ? A : B} גדול ב-${Math.abs(tr[0] - tr[1])} ליטר: ${hi ? tr[0] : tr[1]} מול ${hi ? tr[1] : tr[0]}`); give(hi, 'תא מטען גדול');
+  } else if (tr) s3.push(tr[0] === tr[1] ? `נפח תא המטען זהה: ${tr[0]} ליטר` : `נפח תא המטען דומה: ${tr[0]} ליטר מול ${tr[1]}`);
+  const se = pick(c => numOf(c.seats));
+  if (se && se[0] !== se[1]) { const hi = se[0] > se[1]; s3.push(`${hi ? A : B} מציע ${hi ? se[0] : se[1]} מושבים, מול ${hi ? se[1] : se[0]}`); give(hi, 'מושבים נוספים'); }
+  if (s3.length) paras.push(s3.join('. ') + '.');
+
+  /* 4. בטיחות: רק כששני הדגמים נמדדו באותה שיטה */
+  const ncap = c => { const m = String(c.safety_rating || '').match(/(\d)\s*כוכבי\s*euro\s*ncap/i); return m ? +m[1] : null; };
+  const lvl = c => { const m = String(c.safety_rating || '').match(/רמת\s*(?:אבזור\s*)?בטיחות(?:י)?\s*(\d)/); return m ? +m[1] : null; };
+  const n = pick(ncap), l = pick(lvl);
+  if (n && n[0] !== n[1]) { const hi = n[0] > n[1]; paras.push(`במבחני הריסוק של Euro NCAP קיבל ${hi ? A : B} ${hi ? n[0] : n[1]} כוכבים, מול ${hi ? n[1] : n[0]} ${pre('ל', hi ? B : A)}.`); give(hi, 'דירוג בטיחות גבוה'); }
+  else if (l && l[0] !== l[1]) { const hi = l[0] > l[1]; paras.push(`ברמת האבזור הבטיחותי ${hi ? A : B} מדורג ${hi ? l[0] : l[1]}, מול ${hi ? l[1] : l[0]} ${pre('ל', hi ? B : A)}.`); give(hi, 'אבזור בטיחותי'); }
+
+  /* 5. למי מתאים: רק כשלכל צד יש יתרון שנמדד */
+  const list = arr => arr.length > 1 ? arr.slice(0, -1).join(', ') + ' ו' + arr[arr.length - 1] : arr[0];
+  if (adv.a.length && adv.b.length) {
+    paras.push(`${A} מתאים יותר למי שמחפש ${list(adv.a)}. ${B} מתאים יותר למי שמחפש ${list(adv.b)}.`);
+  }
+  return paras.length >= 2 ? paras : [];
+}
 function buildComparePage(carTemplate, pair, pairsByCar) {
   const { a, b, key } = pair, A = `${carHeName(a)} ${a.year}`, B = `${carHeName(b)} ${b.year}`;
   const url = `${SITE}/compare/${key}/`, title = `${carHeName(a)} מול ${carHeName(b)} — השוואת מחיר ומפרט | ספידומטר`;
   const facts = cmpFacts(a, b);
+  const verdict = cmpVerdict(a, b);
   const desc = `השוואה בין ${A} ל-${B}: מחיר, הספק, מידות, תא מטען ואבזור, זה לצד זה.`.slice(0, 158);
   const rows = CMP_ROWS.map(([label, get, fmt, better]) => {
     const x = get(a), y = get(b); if (x == null && y == null) return '';
@@ -1295,6 +1475,7 @@ function buildComparePage(carTemplate, pair, pairsByCar) {
     (facts.length ? `<p class="sp-cmp-lead">${esc(facts.join('. '))}.</p>` : '') +
     `<div class="sp-cmp-heads">${head(a)}${head(b)}</div>` +
     `<table><thead><tr><th scope="col">נתון</th><th scope="col">${esc(carHeName(a))}</th><th scope="col">${esc(carHeName(b))}</th></tr></thead><tbody>${rows}</tbody></table>` +
+    (verdict.length ? `<section class="sp-cmp-verdict"><h2>השורה התחתונה</h2>${verdict.map(t => `<p>${esc(t)}</p>`).join('')}</section>` : '') +
     `<small>הנתונים לפי מפרטי היבואנים כפי שהוזנו במאגר ספידומטר. הערך המודגש בכל שורה הוא הגבוה או הנמוך יותר, לפי העניין; יש לאמת מול היבואן לפני רכישה.</small>` +
     `<div class="sp-cmp-cta"><a class="pri" href="/cars-list.html#compare=${encodeURIComponent(a.slug)},${encodeURIComponent(b.slug)}">השוואה מלאה והוספת דגם שלישי</a><a href="/car/${esc(a.slug)}/">${esc(carHeName(a))}</a><a href="/car/${esc(b.slug)}/">${esc(carHeName(b))}</a></div>` +
     (moreHTML ? `<h2>השוואות נוספות</h2><ul class="sp-cmp-more">${moreHTML}</ul>` : '') + `</article>`;
@@ -1327,6 +1508,160 @@ function buildComparePage(carTemplate, pair, pairsByCar) {
       { '@type': 'ListItem', position: 3, name: `${carHeName(a)} מול ${carHeName(b)}` } ] },
   ].map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
   return html.replace('</head>', () => `${ld}\n</head>`);
+}
+/* ═══════════════════ דירוגים והמלצות: /cars/ratings/ (20.12.2026) ═══════════════════
+   עמוד המאגר "לכל הדירוגים" הוביל ל-/review/ (מדור הכתבות). כאן נבנה עמוד דירוגים אמיתי בעיצוב המאגר:
+   כל נסיעת מבחן עם ציון — הציון הכולל, ציוני הקטגוריות, יתרונות וחסרונות, כפי שנכתבו בכתבה עצמה. שום ציון לא מחושב או מומצא. */
+const RATING_CATS = ['נסיעה', 'עיצוב', 'טכנולוגיה', 'נוחות', 'ערך'];
+const RATING_CAT_TITLE = { 'נסיעה': 'הכי טוב לנהיגה', 'עיצוב': 'העיצוב המרשים', 'טכנולוגיה': 'הכי טכנולוגי', 'נוחות': 'הכי נוח', 'ערך': 'התמורה הטובה למחיר' };
+function ratingPt(s) {
+  const e = String((s && s.engine) || '');
+  if (/פלאג|plug|phev/i.test(e)) return ['phev', 'פלאג-אין'];
+  if (/חשמל|ev\b/i.test(e)) return ['ev', 'חשמלי'];
+  if (/היבריד|hybrid/i.test(e)) return ['hev', 'היברידי'];
+  if (/דיזל/i.test(e)) return ['ice', 'דיזל'];
+  if (/בנזין|טורבו|petrol/i.test(e)) return ['ice', 'בנזין'];
+  return ['', ''];
+}
+function ratingRows() {
+  const now = new Date();
+  return ALL_LIVE_ARTICLES.filter(a => a.cat === 'review' && numOf(a.score) && (!a.scheduled_at || new Date(a.scheduled_at) <= now)).map(a => {
+    const s = (a.specs && typeof a.specs === 'object') ? a.specs : {};
+    const clean = t => String(t || '').replace(/[\s,.;]+$/, '').trim();
+    const cats = Array.isArray(s.cats) ? s.cats.filter(c => c && RATING_CATS.includes(c.name) && numOf(c.score) != null).map(c => ({ name: c.name, score: Number(c.score) })) : [];
+    const [pt, ptHe] = ratingPt(s);
+    const name = clean(s.model) || clean(String(a.title || '').split(/[–:|I]/)[0]);
+    return { a, name, year: clean(s.year), score: Number(a.score), cats, pt, ptHe, pros: (s.pros || []).map(clean).filter(Boolean), cons: (s.cons || []).map(clean).filter(Boolean),
+      segment: clean(s.segment), price: clean(s.price), img: typeof a.img === 'string' && /^https?:\/\//.test(a.img.trim()) ? a.img.trim() : '' };
+  }).sort((x, y) => y.score - x.score || y.a.id - x.a.id);
+}
+const fmtScore = n => (Math.round(n * 10) / 10).toFixed(n % 1 ? 1 : 0);
+function ratingRing(score, big) {
+  return `<span class="rt-ring${big ? ' rt-ring--big' : ''}" style="--p:${Math.max(0, Math.min(100, score * 10))}" aria-label="ציון ${fmtScore(score)} מתוך 10"><b>${fmtScore(score)}</b><small>/10</small></span>`;
+}
+function ratingCard(r, rank) {
+  const href = `/article/${r.a.id}/`;
+  const bars = r.cats.length ? `<ul class="rt-bars">${r.cats.map(c => `<li><span>${esc(c.name)}</span><i style="--w:${c.score * 10}%"></i><b>${fmtScore(c.score)}</b></li>`).join('')}</ul>` : '';
+  const pc = (r.pros.length || r.cons.length) ? `<div class="rt-pc">${r.pros.slice(0, 2).map(t => `<span class="rt-pro">${esc(t)}</span>`).join('')}${r.cons.slice(0, 2).map(t => `<span class="rt-con">${esc(t)}</span>`).join('')}</div>` : '';
+  const meta = [r.ptHe, r.segment].filter(Boolean).map(esc).join(' · ');
+  return `<article class="rt-card" data-pt="${esc(r.pt)}" data-score="${r.score}" data-id="${r.a.id}">` +
+    `<a class="rt-media" href="${href}" tabindex="-1" aria-hidden="true">${r.img ? `<img src="${esc(wsrvW(r.img, 720))}" alt="" width="720" height="450" loading="lazy" decoding="async">` : ''}<span class="rt-rank">#${rank}</span></a>` +
+    `<div class="rt-body"><div class="rt-top"><div><h3><a href="${href}">${esc(r.name)}${r.year && !r.name.includes(r.year) ? ' ' + esc(r.year) : ''}</a></h3>${meta ? `<p class="rt-meta">${meta}</p>` : ''}</div>${ratingRing(r.score)}</div>` +
+    bars + pc + (r.price ? `<p class="rt-price">${esc(r.price)}</p>` : '') +
+    `<a class="rt-go" href="${href}">לנסיעת המבחן המלאה <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></a></div></article>`;
+}
+const RATINGS_CSS = `<style id="rt-css">
+.rt{color:var(--ink,#182433)}
+.rt-hero{background:radial-gradient(1200px 400px at 85% -10%,rgba(232,0,29,.28),transparent 60%),linear-gradient(160deg,var(--navy,#10263D),var(--navy-deep,#0B1B2C));color:#fff;padding:46px 0 54px}
+.rt-hero .cx-crumbs{font-size:.85rem;opacity:.7;margin-bottom:14px}.rt-hero .cx-crumbs a{color:inherit}
+.rt-hero h1{font-size:clamp(1.9rem,5vw,3rem);font-weight:900;margin:0 0 10px;letter-spacing:-.02em}
+.rt-hero p{max-width:660px;opacity:.85;line-height:1.7;margin:0}
+.rt-stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:24px}.rt-stats div{display:flex;flex-direction:column}.rt-stats b{font-size:1.7rem;font-weight:900}.rt-stats span{font-size:.82rem;opacity:.7}
+.rt-sec{padding:36px 0 8px}.rt-sec h2{font-size:1.45rem;font-weight:900;margin:0 0 6px}.rt-sec>.cx-wrap>p{color:var(--mute,#64748B);margin:0 0 18px}
+.rt-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:-34px}
+.rt-pod{position:relative;background:var(--paper,#fff);border-radius:18px;box-shadow:var(--sh-2);overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .35s var(--e-out),box-shadow .35s}
+.rt-pod:hover{transform:translateY(-4px);box-shadow:var(--sh-3)}
+.rt-pod img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--soft,#F3F5F8)}
+.rt-pod .rt-pod-b{padding:14px 16px 16px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.rt-pod h3{margin:0;font-size:1.05rem;font-weight:800}.rt-pod small{color:var(--mute);font-size:.8rem}
+.rt-medal{position:absolute;top:12px;inset-inline-start:12px;background:var(--red,#e8001d);color:#fff;font-weight:900;font-size:.78rem;border-radius:999px;padding:5px 11px}
+.rt-cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.rt-cat{background:var(--soft,#F3F5F8);border-radius:14px;padding:14px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:6px;transition:background .2s}
+.rt-cat:hover{background:var(--soft-2,#EEF1F5)}.rt-cat span{font-size:.78rem;color:var(--mute);font-weight:600}.rt-cat b{font-size:.98rem;font-weight:800;line-height:1.3}.rt-cat em{font-style:normal;color:var(--red);font-weight:900}
+.rt-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 18px}
+.rt-chip{border:1px solid var(--line-2,#CFD7E1);background:#fff;border-radius:999px;padding:8px 15px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;color:var(--ink)}
+.rt-chip[aria-pressed="true"]{background:var(--navy,#10263D);border-color:var(--navy);color:#fff}
+.rt-sort{margin-inline-start:auto;border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;font:inherit;font-size:.88rem;background:#fff}
+.rt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding-bottom:40px}
+.rt-card{background:#fff;border:1px solid var(--line,#E3E8EF);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .3s,transform .3s var(--e-out)}
+.rt-card:hover{box-shadow:var(--sh-2);transform:translateY(-2px)}
+.rt-media{position:relative;display:block}.rt-media img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--soft)}
+.rt-rank{position:absolute;top:10px;inset-inline-start:10px;background:rgba(11,27,44,.82);backdrop-filter:blur(6px);color:#fff;font-weight:800;font-size:.78rem;border-radius:8px;padding:4px 9px}
+.rt-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.rt-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.rt-top h3{unicode-bidi:plaintext;margin:0;font-size:1.05rem;font-weight:800;line-height:1.35}.rt-top h3 a{color:inherit;text-decoration:none}
+.rt-meta{margin:4px 0 0;font-size:.8rem;color:var(--mute)}
+.rt-ring{--p:0;flex:none;width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--red,#e8001d) calc(var(--p)*1%),var(--line,#E3E8EF) 0);display:grid;place-items:center;position:relative}
+.rt-ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
+.rt-ring b,.rt-ring small{position:relative;line-height:1}.rt-ring b{font-size:1.05rem;font-weight:900;margin-top:4px}.rt-ring small{font-size:.6rem;color:var(--mute);margin-top:-12px}
+.rt-ring--big{width:66px;height:66px}
+.rt-bars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rt-bars li{display:grid;grid-template-columns:72px 1fr 28px;align-items:center;gap:8px;font-size:.8rem}
+.rt-bars span{color:var(--mute)}.rt-bars b{text-align:end;font-weight:800}
+.rt-bars i{height:6px;border-radius:9px;background:var(--soft-2,#EEF1F5);position:relative;overflow:hidden}
+.rt-bars i::after{content:"";position:absolute;inset:0;inset-inline-end:auto;width:var(--w);background:linear-gradient(90deg,var(--navy),var(--red));border-radius:9px}
+.rt-pc{display:flex;flex-wrap:wrap;gap:6px}
+.rt-pc span{font-size:.75rem;border-radius:7px;padding:4px 8px;line-height:1.3}
+.rt-pro{background:rgba(15,122,85,.09);color:var(--ok,#0F7A55)}.rt-con{background:rgba(232,0,29,.07);color:var(--red-d,#c4001a)}
+.rt-price{margin:0;font-size:.85rem;font-weight:700}
+.rt-go{margin-top:auto;font-weight:700;font-size:.88rem;color:var(--navy);text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.rt-note{color:var(--mute);font-size:.82rem;padding-bottom:30px}
+@media(max-width:980px){.rt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rt-cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.rt-grid,.rt-podium{grid-template-columns:minmax(0,1fr)}.rt-podium{margin-top:-26px}.rt-cats{grid-template-columns:repeat(2,minmax(0,1fr))}.rt-hero{padding:34px 0 46px}.rt-sort{margin-inline-start:0}}
+</style>`;
+function buildRatingsPage(carTemplate) {
+  const rows = ratingRows();
+  if (!rows.length) return null;
+  const url = `${SITE}/cars/ratings/`;
+  const title = 'דירוגים והמלצות: כל נסיעות המבחן של ספידומטר לפי ציון | ספידומטר';
+  const top = rows[0];
+  const desc = `${rows.length} רכבים שנבחנו בספידומטר, מדורגים לפי הציון: ציון כולל, ציון לנסיעה, עיצוב, טכנולוגיה, נוחות ותמורה. במקום הראשון: ${top.name} עם ${fmtScore(top.score)}.`.slice(0, 158);
+  const avg = rows.reduce((s, r) => s + r.score, 0) / rows.length;
+  const podium = rows.slice(0, 3).map((r, i) => `<a class="rt-pod" href="/article/${r.a.id}/"><span class="rt-medal">מקום ${i + 1}</span>${r.img ? `<img src="${esc(wsrvW(r.img, 900))}" alt="${esc(r.name)}" width="900" height="506" loading="${i ? 'lazy' : 'eager'}" decoding="async">` : ''}<div class="rt-pod-b"><div><h3>${esc(r.name)}</h3><small>${esc([r.ptHe, r.segment].filter(Boolean).join(' · '))}</small></div>${ratingRing(r.score, true)}</div></a>`).join('');
+  const catTiles = RATING_CATS.map(cn => {
+    const best = rows.map(r => ({ r, s: (r.cats.find(c => c.name === cn) || {}).score })).filter(x => x.s != null).sort((x, y) => y.s - x.s || y.r.score - x.r.score)[0];
+    return best ? `<a class="rt-cat" href="/article/${best.r.a.id}/"><span>${esc(RATING_CAT_TITLE[cn])}</span><b>${esc(best.r.name)}</b><em>${esc(cn)}: ${fmtScore(best.s)}</em></a>` : '';
+  }).join('');
+  const pts = [...new Set(rows.map(r => r.pt).filter(Boolean))];
+  const ptLabel = { ev: 'חשמלי', phev: 'פלאג-אין', hev: 'היברידי', ice: 'בנזין / דיזל' };
+  const chips = `<button type="button" class="rt-chip" data-pt="" aria-pressed="true">הכול (${rows.length})</button>` + ['ev', 'phev', 'hev', 'ice'].filter(p => pts.includes(p)).map(p => `<button type="button" class="rt-chip" data-pt="${p}" aria-pressed="false">${ptLabel[p]} (${rows.filter(r => r.pt === p).length})</button>`).join('');
+  const body = `${RATINGS_CSS}<div class="rt">` +
+    `<section class="rt-hero"><div class="cx-wrap"><nav class="cx-crumbs" aria-label="מיקום"><a href="/cars-list.html">מאגר הרכבים</a> › דירוגים</nav>` +
+    `<h1>דירוגים והמלצות</h1><p>כל רכב שעבר אצלנו נסיעת מבחן, עם הציון שקיבל: ציון כולל וציון נפרד לנסיעה, לעיצוב, לטכנולוגיה, לנוחות ולתמורה למחיר. כל ציון מקושר לנסיעת המבחן המלאה.</p>` +
+    `<div class="rt-stats"><div><b>${rows.length}</b><span>רכבים מדורגים</span></div><div><b>${fmtScore(top.score)}</b><span>הציון הגבוה ביותר</span></div><div><b>${(Math.round(avg * 10) / 10).toFixed(1)}</b><span>ציון ממוצע</span></div></div></div></section>` +
+    `<section class="rt-sec" style="padding-top:0"><div class="cx-wrap"><div class="rt-podium">${podium}</div></div></section>` +
+    (catTiles ? `<section class="rt-sec"><div class="cx-wrap"><h2>המובילים בכל קטגוריה</h2><p>הרכב שקיבל את הציון הגבוה ביותר בכל אחד מחמשת מדדי המבחן.</p><div class="rt-cats">${catTiles}</div></div></section>` : '') +
+    `<section class="rt-sec"><div class="cx-wrap"><h2>כל הרכבים המדורגים</h2><p>סינון לפי סוג הנעה, ומיון לפי ציון או לפי המבחן החדש ביותר.</p>` +
+    `<div class="rt-tools" role="group" aria-label="סינון">${chips}<select class="rt-sort" aria-label="מיון"><option value="score">מהציון הגבוה לנמוך</option><option value="new">המבחנים החדשים קודם</option></select></div>` +
+    `<div class="rt-grid" id="rt-grid">${rows.map((r, i) => ratingCard(r, i + 1)).join('')}</div>` +
+    `<p class="rt-note">הציונים כפי שנקבעו בנסיעות המבחן של ספידומטר. ציון 10 הוא המרבי.</p></div></section></div>`;
+  let html = carTemplate
+    .replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="index, follow, max-image-preview:large">')
+    .replace('<title>טוען...</title>', () => `<title>${esc(title)}</title>`)
+    .replace('<meta name="description" content="">', () => `<meta name="description" content="${esc(desc)}">`)
+    .replace('<link rel="canonical" href="">', () => `<link rel="canonical" href="${url}">`)
+    .replace('<meta property="og:title" content="">', () => `<meta property="og:title" content="${esc(title)}">`)
+    .replace('<meta property="og:description" content="">', () => `<meta property="og:description" content="${esc(desc)}">`)
+    .replace('<meta property="og:url" content="">', () => `<meta property="og:url" content="${url}">`)
+    .replace('<meta property="og:image" content="">', () => `<meta property="og:image" content="${esc(top.img || SITE + '/favicon-512.png')}">`)
+    .replace('<meta name="twitter:title" content="">', () => `<meta name="twitter:title" content="${esc(title)}">`)
+    .replace('<meta name="twitter:description" content="">', () => `<meta name="twitter:description" content="${esc(desc)}">`)
+    .replace('<meta name="twitter:image" content="">', () => `<meta name="twitter:image" content="${esc(top.img || SITE + '/favicon-512.png')}">`)
+    .replace('<span id="breadcrumb-name">טוען...</span>', () => `<span id="breadcrumb-name">דירוגים והמלצות</span>`)
+    .replace(/<div id="car-page-root">[\s\S]*?<\/div>\s*<\/main>/, () => `<div id="car-page-root">${body}</div>\n</main>`);
+  const tail = `<script>(function(){var y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear();var m=document.getElementById('hdr-menu');if(m)m.addEventListener('click',function(){var o=document.getElementById('cx-nav').classList.toggle('open');this.setAttribute('aria-expanded',o);});document.addEventListener('click',function(e){if(e.target.closest('[data-open-compare]')){e.preventDefault();location.href='/cars-list.html';}});window.addEventListener('scroll',function(){document.getElementById('hdr').classList.toggle('is-scrolled',scrollY>8);},{passive:true});` +
+    `var g=document.getElementById('rt-grid');if(!g)return;var pt='',sort='score';function apply(){var cs=[].slice.call(g.children);cs.sort(function(a,b){return sort==='new'?b.dataset.id-a.dataset.id:(b.dataset.score-a.dataset.score)||(b.dataset.id-a.dataset.id);});cs.forEach(function(c){g.appendChild(c);c.hidden=!!pt&&c.dataset.pt!==pt;});}` +
+    `document.querySelectorAll('.rt-chip').forEach(function(b){b.addEventListener('click',function(){pt=b.dataset.pt;document.querySelectorAll('.rt-chip').forEach(function(x){x.setAttribute('aria-pressed',x===b);});apply();});});var s=document.querySelector('.rt-sort');if(s)s.addEventListener('change',function(){sort=s.value;apply();});})();</script>`;
+  const cut = html.indexOf('<script src="/cars-core.js');
+  if (cut === -1) throw new Error('car.html: לא נמצא בלוק הסקריפטים');
+  html = html.slice(0, cut) + tail + '\n</body>\n</html>\n';
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url, description: desc, inLanguage: 'he',
+      mainEntity: { '@type': 'ItemList', numberOfItems: rows.length, itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/article/${r.a.id}/`, name: r.name })) } },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'ספידומטר', item: `${SITE}/` },
+      { '@type': 'ListItem', position: 2, name: 'מאגר רכבים', item: `${SITE}/cars-list.html` },
+      { '@type': 'ListItem', position: 3, name: 'דירוגים והמלצות' } ] },
+  ].map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
+  return html.replace('</head>', () => `${ld}\n</head>`);
+}
+async function writeRatingsPage(carTemplate) {
+  const html = buildRatingsPage(carTemplate);
+  if (!html) { console.log('⭐ אין נסיעות מבחן עם ציון — עמוד הדירוגים לא נבנה.'); return; }
+  const dir = path.join(BRANDS_OUT_DIR, 'ratings');
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, 'index.html'), html, 'utf-8');
+  console.log('⭐ נכתב עמוד הדירוגים /cars/ratings/.');
 }
 /* ═══════════════════ היסטוריית שנתונים: /car/{slug}/{year}/ (07.12.2026) ═══════════════════
    דגם הוא עמוד אחד בכתובת קבועה. כשהוא עובר לשנתון חדש, פאנל הניהול שומר צילום של השנתון הקודם בטבלה car_versions.
@@ -1404,7 +1739,9 @@ function planComparePairs(cars) {
   COMPARE_PAIRS = comparePairs(cars); PAIRS_BY_CAR = new Map();
   for (const p of COMPARE_PAIRS) for (const c of [p.a, p.b]) { if (!PAIRS_BY_CAR.has(c.slug)) PAIRS_BY_CAR.set(c.slug, []); PAIRS_BY_CAR.get(c.slug).push(p); }
 }
-async function writeComparePages(carTemplate) {
+/* 20.12.2026: השוואה שאחד הרכבים שלה ירד מהמאגר נעלמה והחזירה 404. עכשיו היא מפנה לעמוד הרכב שנשאר. */
+async function writeComparePages(carTemplate, cars = []) {
+  const prevCompareKeys = (await readdir(COMPARE_OUT_DIR).catch(() => [])).filter(d => /^[a-z0-9-]+-vs-[a-z0-9-]+$/.test(d));
   await rm(COMPARE_OUT_DIR, { recursive: true, force: true });
   for (const p of COMPARE_PAIRS) {
     const dir = path.join(COMPARE_OUT_DIR, p.key);
@@ -1422,6 +1759,20 @@ async function writeComparePages(carTemplate) {
     r++;
   }
   if (r) console.log(`↪️  נכתבו ${r} הפניות מכתובות השוואה ישנות.`);
+  const liveCarSlugs = new Set(cars.map(c => c.slug));
+  let rr = 0;
+  for (const key of prevCompareKeys) {
+    if (live.has(key)) continue;
+    const dir = path.join(COMPARE_OUT_DIR, key);
+    if (await readdir(dir).then(() => true, () => false)) continue; // כבר נכתבה הפניה (שינוי שם)
+    const [a, b] = key.split('-vs-');
+    const target = liveCarSlugs.has(a) ? a : liveCarSlugs.has(b) ? b : null;
+    if (!target) continue;
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'index.html'), redirectStub(`/car/${target}/`, 'השוואת רכבים'), 'utf-8');
+    rr++;
+  }
+  if (rr) console.log(`↪️  נכתבו ${rr} הפניות מהשוואות שירדו לעמודי הרכב.`);
 }
 
 /* ─── עמוד המאגר (cars-list.html) ───
@@ -1543,6 +1894,7 @@ try {
   console.warn('⚠️ car-page.js לא נטען — עמודי רכב ייבנו בתבנית הישנה:', e.message);
 }
 const CAR_OUT_DIR = path.resolve(process.cwd(), 'car');
+const KNOWN_REMOVED_CARS = ['tesla-model-y-2025', 'bmw-3-series-2025', 'porsche-macan-electric-2025', 'hyundai-ioniq6-2025', 'kia-ev6-gt-2025', 'skoda-kodiaq-2025'];
 
 /* מומנט: מ-05.11.2026 המאגר נשמר בקג"מ, כפי שכתוב במפרט — מוצג כמו שהוא (השם נשאר לתאימות) */
 function nmToKgm(v) {
@@ -2088,6 +2440,7 @@ async function main() {
         console.log(`  🗑️  הוסרה תיקייה ישנה: /article/${d}/ (כתבה נמחקה/לא קיימת)`);
       }
     }
+    await writeFile(path.join(OUT_DIR, 'index.html'), redirectStub('/', 'ספידומטר'), 'utf-8'); // /article/ בלי מספר
   }
 
   // ריצה ממוקדת: עמודי הרכב שהכתבה מזכירה מתרעננים, כדי שהקישור אליה יופיע בהם מיד.
@@ -2111,6 +2464,8 @@ async function main() {
     try {
       const carTemplate = await readFile(CAR_TEMPLATE_PATH, 'utf-8');
 
+      // 20.12.2026: רכבים שהיו באתר בבנייה הקודמת — כדי שרכב שיורד מהמאגר לא יהפוך ל-404 (ראו למטה)
+      const prevCarDirs = (await readdir(CAR_OUT_DIR).catch(() => [])).filter(d => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(d));
       await rm(CAR_OUT_DIR, { recursive: true, force: true });
       await mkdir(CAR_OUT_DIR, { recursive: true });
 
@@ -2129,7 +2484,22 @@ async function main() {
         await hydrateCarsList(liveCars);
         await hydrateUsageCalc(liveCars);
         await writeBrandPages(liveCars);
-        await writeComparePages(carTemplate);
+        await writeComparePages(carTemplate, liveCars);
+        await writeRatingsPage(carTemplate);
+        await writeFile(path.join(CAR_OUT_DIR, 'index.html'), redirectStub('/cars-list.html', 'מאגר הרכבים'), 'utf-8');
+        /* 20.12.2026: רכב שהוסר מהמאגר (כמו טסלה Model Y או ב.מ.וו סדרה 3) החזיר 404. עכשיו הכתובת שלו מפנה
+           לעמוד המותג אם יש כזה, ואם אין — למאגר. רשימה קבועה לרכבים שהוסרו לפני התיקון ושגוגל כבר מכיר. */
+        const liveBrandKeys = new Set(groupByBrand(liveCars).map(g => g.info.key));
+        let cr = 0;
+        for (const d of new Set([...prevCarDirs, ...KNOWN_REMOVED_CARS])) {
+          if (await readdir(path.join(CAR_OUT_DIR, d)).then(() => true, () => false)) continue; // רכב חי או הפניה קיימת
+          const bk = brandKeyOf(d.split('-')[0]);
+          const to = liveBrandKeys.has(bk) ? `/cars/${bk}/` : '/cars-list.html';
+          await mkdir(path.join(CAR_OUT_DIR, d), { recursive: true });
+          await writeFile(path.join(CAR_OUT_DIR, d, 'index.html'), redirectStub(to, 'מאגר הרכבים'), 'utf-8');
+          cr++;
+        }
+        if (cr) console.log(`↪️  נכתבו ${cr} הפניות מרכבים שהוסרו מהמאגר.`);
       }
     } catch (err) {
       console.error('⚠️ שגיאה בבניית עמודי רכב סטטיים - ממשיכים בלי לעצור את שאר הריצה:', err.message || err);
