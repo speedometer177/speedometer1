@@ -149,7 +149,7 @@
       <div class="cx-value" data-reveal style="--i:0">
         <svg class="cx-value-ico" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>
         <b>דירוגים והמלצות</b><p>ציון לכל דגם שנבחן אצלנו, לפי קטגוריות ועם ניתוח.</p>
-        <a class="cx-link" href="/review/">לכל הדירוגים <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <a class="cx-link" href="/cars/ratings/">לכל הדירוגים <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></a>
       </div>
       <div class="cx-value" data-reveal style="--i:1">
         <svg class="cx-value-ico" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM8 11v1.6h8V11zm0 3.4V16h8v-1.6zm0 3.4v1.6h5.5v-1.6z"/></svg>
@@ -324,7 +324,7 @@
     $('nav-brands')[br ? 'setAttribute' : 'removeAttribute']('aria-current', 'page');
     $('nav-models')[br ? 'removeAttribute' : 'setAttribute']('aria-current', 'page');
     if (!CARS.length) return;
-    if (res) renderResults(q); else { document.title = 'מאגר הרכבים | כל הרכבים במקום אחד | ספידומטר'; setCanon(location.origin + HUB); }
+    if (res) renderResults(q); else { document.title = 'מאגר הרכבים | כל הרכבים במקום אחד | ספידומטר'; setCanon(location.origin + HUB); setRobots('index, follow'); }
   }
 
   /* ═══ סינון ═══ */
@@ -469,6 +469,9 @@
 
   /* ═══ עמוד מותג / תוצאות / כל המותגים ═══ */
   function setCanon(u) { const c = document.querySelector('link[rel="canonical"]'); if (c) c.href = u; }
+  /* 20.12.2026: מותג בלי דגמים במאגר אין לו עמוד /cars/{key}/ — canonical אליו הוביל את גוגל ל-404 (כ-80 כתובות ב-Search Console).
+     למותג כזה: canonical למאגר ו-noindex, כדי שגוגל לא יחפש עמוד שלא קיים. */
+  function setRobots(v) { let m = document.querySelector('meta[name="robots"]'); if (!m) { m = document.createElement('meta'); m.name = 'robots'; document.head.appendChild(m); } m.content = v; }
   function renderResults(q) {
     const mark = $('r-mark');
     if (q.view === 'brands') {
@@ -491,7 +494,8 @@
       $('r-title').innerHTML = '<bdi>' + esc(b.name) + '</bdi>' + (b.he && b.he !== b.name ? ' · ' + esc(b.he) : '');
       $('r-sub').textContent = 'כל הדגמים החדשים בישראל ' + (q.year && q.year !== 'all' ? q.year : '2025\u20112026');
       document.title = (b.he && b.he !== b.name ? b.he + ' (' + b.name + ')' : b.name) + ' — כל הדגמים בישראל, מחירים ומפרטים | ספידומטר';
-      setCanon(location.origin + brandUrl(b.key));
+      if (b.n > 0) { setCanon(location.origin + brandUrl(b.key)); setRobots('index, follow'); }
+      else { setCanon(location.origin + HUB); setRobots('noindex, follow'); }
     } else {
       mark.hidden = true;
       const t = q.fav ? 'הרכבים ששמרתי' : q.view === 'all' ? 'כל הדגמים' : q.q ? 'תוצאות עבור "' + q.q + '"' : 'תוצאות חיפוש';

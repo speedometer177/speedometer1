@@ -1,3 +1,5 @@
+/* 20.12.2026: כתובת כתבה נבנית בפונקציה, כי גוגל קרא תבניות כתובת מתוך הקוד כקישורים וסרק אותן (404). */
+function artUrl(id){return['','article',id,''].join('/');}
 /* ═══ ספידומטר — קוד האפליקציה ═══
    הקובץ חולץ מ-index.html כדי לשחרר את הציור הראשון (FCP).
    נטען עם defer — רץ אחרי שה-HTML כולו פורסר וצויר.
@@ -139,7 +141,7 @@ function responsiveAttrs(url,sizesAttr){if(typeof url!=='string')return'';
   if(url.indexOf('images.unsplash.com')!==-1){const widths=[240,320,500,800,1200];const srcset=widths.map(w=>url.replace(/([?&])w=\d+/,'$1w='+w)+' '+w+'w').join(', ');return` srcset="${srcset}" sizes="${sizesAttr}"`;}
   if(isProxyable(url)){const widths=[240,400,640,800,1200];const srcset=widths.map(w=>wsrvW(url,w)+' '+w+'w').join(', ');return` srcset="${srcset}" sizes="${sizesAttr}"`;}
   return'';}
-function cardHTML(a,eager){const score=a.score?`<div class="review-score ${parseFloat(a.score)>=8?'high':parseFloat(a.score)>=6?'mid':''}">${a.score}</div>`:'';return`<a href="/article/${a.id}/" class="card" onclick="openArticle(${a.id});return false;" aria-label="${escapeHtml(a.title)}">
+function cardHTML(a,eager){const score=a.score?`<div class="review-score ${parseFloat(a.score)>=8?'high':parseFloat(a.score)>=6?'mid':''}">${a.score}</div>`:'';return`<a href="${artUrl(a.id)}" class="card" onclick="openArticle(${a.id});return false;" aria-label="${escapeHtml(a.title)}">
     <div class="card-img">
       <img src="${cardThumb(a.img||CAT_IMAGES[a.cat])}"${responsiveAttrs(a.img||CAT_IMAGES[a.cat], '(max-width:680px) 45vw, 400px')} alt="${escapeHtml(a.title)}" loading="${eager?'eager':'lazy'}" width="400" height="225" decoding="async" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">
       ${score}<span class="card-cat">${CAT_LABELS[a.cat]}</span>
@@ -198,7 +200,7 @@ function flashHTML(a){const timeStr=a.time?a.time:'';const txt=(a.body||a.sub||'
     ${a.img?`<div class="sp-chat-img"><img src="${cardThumb(a.img)}" alt="${safeTitle}" loading="lazy" decoding="async" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')"></div>`:''}
     <div class="sp-chat-title">${escapeHtml(a.title)}</div>
     ${txt?`<div class="sp-chat-text">${txt}</div>`:''}
-    <a class="sp-chat-link" href="/article/${openId}/" onclick="event.stopPropagation();openArticle(${openId});return false;">הכתבה המלאה <span aria-hidden="true">‹‹‹</span></a>
+    <a class="sp-chat-link" href="${artUrl(openId)}" onclick="event.stopPropagation();openArticle(${openId});return false;">הכתבה המלאה <span aria-hidden="true">‹‹‹</span></a>
     <div class="sp-chat-time">${a.date||''}${timeStr?' · '+timeStr:''}</div>
   </div>
 </div>`;}
