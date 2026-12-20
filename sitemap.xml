@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <url><loc>https://speedometer10.co.il/</loc><lastmod>2026-12-19</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://speedometer10.co.il/cars-list.html</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://speedometer10.co.il/local/</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://speedometer10.co.il/world/</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://speedometer10.co.il/review/</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://speedometer10.co.il/electric/</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://speedometer10.co.il/tech/</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://speedometer10.co.il/buying/</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://speedometer10.co.il/sport/</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://speedometer10.co.il/luxury/</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://speedometer10.co.il/about/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://speedometer10.co.il/contact/</loc><lastmod>2026-12-19</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://speedometer10.co.il/terms/</loc><lastmod>2026-12-19</lastmod><changefreq>yearly</changefreq><priority>0.2</priority></url>
-  <url><loc>https://speedometer10.co.il/usage-value-calculator.html</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://speedometer10.co.il/</loc><lastmod>2026-12-20</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://speedometer10.co.il/cars-list.html</loc><lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://speedometer10.co.il/local/</loc><lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/world/</loc><lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/review/</loc><lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/electric/</loc><lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/tech/</loc><lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/buying/</loc><lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/sport/</loc><lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/luxury/</loc><lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/about/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://speedometer10.co.il/contact/</loc><lastmod>2026-12-20</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://speedometer10.co.il/terms/</loc><lastmod>2026-12-20</lastmod><changefreq>yearly</changefreq><priority>0.2</priority></url>
+  <url><loc>https://speedometer10.co.il/usage-value-calculator.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://speedometer10.co.il/article/810/</loc><lastmod>2026-12-18</lastmod><changefreq>weekly</changefreq><priority>0.8</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/article-images/1797591459036-o2vk9o.webp</image:loc></image:image></url>
   <url><loc>https://speedometer10.co.il/article/808/</loc><lastmod>2026-12-17</lastmod><changefreq>weekly</changefreq><priority>0.8</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/article-images/1797522785916-o64mod.webp</image:loc></image:image></url>
   <url><loc>https://speedometer10.co.il/article/806/</loc><lastmod>2026-12-16</lastmod><changefreq>weekly</changefreq><priority>0.8</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/article-images/1797448143214-1z9y85.webp</image:loc></image:image></url>
@@ -361,6 +361,7 @@
   <url><loc>https://speedometer10.co.il/cars/denza/</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://speedometer10.co.il/cars/gwm/</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://speedometer10.co.il/cars/mercedes/</loc><lastmod>2026-12-08</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/cars/ratings/</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-phev-vs-mitsubishi-outlander/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/hyundai-tucson-hybrid-vs-jaecoo-j7-phev/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-phev-vs-volkswagen-tiguan/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -485,6 +486,8 @@
   <url><loc>https://speedometer10.co.il/compare/denza-bao-5-vs-mercedes-benz-glc-electric/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/denza-bao-5-vs-icaur-v27-reev/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-lepas-l6-phev-vs-mazda-cx-6e/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/baic-b30-vs-icaur-v27-reev/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/chery-tiggo-9-pro-phev-vs-xpeng-l03/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/kia-sportage-hybrid-vs-toyota-corolla-cross/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/byd-atto3-vs-toyota-chr/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/kia-sportage-hybrid-vs-subaru-crosstrek/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
