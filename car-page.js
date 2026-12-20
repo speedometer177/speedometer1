@@ -52,7 +52,7 @@
   function isStock(u) { try { return STOCK.test(new URL(u).hostname); } catch (e) { return false; } }
   function thumb(src, w) {
     if (!src || !/^https?:/.test(src)) return src;
-    if (/supabase\.co\/storage/.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=' + w + '&output=webp&q=84';
+    if (/supabase\.co\/storage|speedometer10\.co\.il\/car-media\//.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=' + w + '&output=webp&q=84';
     return src;
   }
   const PT = { ev: 'חשמלי', erev: 'מאריך טווח', phev: 'פלאג-אין', hev: 'היברידי', mhev: 'היברידי קל', petrol: 'בנזין', diesel: 'דיזל' };

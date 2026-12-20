@@ -218,7 +218,7 @@
   /* trim — חותך את השוליים השקופים סביב רכב חתוך, כדי שכל הרכבים ימלאו את הכרטיס באותו גודל */
   function thumb(src, w, trim) {
     if (!src || !/^https?:/.test(src)) return src;
-    if (/supabase\.co\/storage/.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + (trim ? '&trim=10' : '') + '&w=' + w + '&output=webp&q=82';
+    if (/supabase\.co\/storage|speedometer10\.co\.il\/car-media\//.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + (trim ? '&trim=10' : '') + '&w=' + w + '&output=webp&q=82';
     return src;
   }
 
