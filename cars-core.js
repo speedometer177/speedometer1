@@ -247,7 +247,7 @@
     const im = pickImage(c);
     const alt = esc(c._brand.name + ' ' + c.model + (c.year ? ' ' + c.year : ''));
     const load = (eager ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async"';
-    if (im && im.cutout) return { kind: 'cutout', html: '<img src="' + esc(thumb(im.src, w, true)) + '" alt="' + alt + '" ' + load + '>' };
+    if (im && im.cutout) return { kind: 'cutout', html: '<img src="' + esc(thumb(im.src, w, true)) + '" data-cutout="1" crossorigin="anonymous" alt="' + alt + '" ' + load + '>' };
     if (im) return { kind: 'photo', html: '<img src="' + esc(thumb(im.src, w)) + '" alt="' + alt + '" ' + load + ' onerror="this.replaceWith(document.createRange().createContextualFragment(window.SPCars.lineCar()))">' };
     return { kind: 'line', html: LINE_CAR };
   }
@@ -642,6 +642,68 @@
     document.addEventListener('click', () => setTimeout(req, 60));
     setTimeout(req, 400); setTimeout(req, 1500);
   })();
+
+  /* ── גודל אחיד לכל רכב ללא רקע (2026-12-20-cutfit) ──
+     קבצים שונים מגיעים עם שוליים שקופים, צל רחב או רקע לבן בגדלים שונים, ולכן רכב אחד נראה ענק ואחר קטן.
+     מודדים פעם אחת לכל קובץ את גבולות הרכב עצמו (פיקסלים אטומים בלבד — בלי צל חלש ובלי שוליים),
+     ומגדילים ומזיזים את התמונה כך שהרכב ממלא את אותו מלבן בכל כרטיס. עובד לכל קובץ שיועלה בעתיד, בלי עריכה ידנית. */
+  const FIT_CACHE = new Map();
+  function measureBox(img) {
+    const key = img.currentSrc || img.src;
+    if (FIT_CACHE.has(key)) return FIT_CACHE.get(key);
+    let box = null;
+    try {
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !nh) return null;
+      const sc = Math.min(1, 320 / nw), w = Math.max(1, Math.round(nw * sc)), h = Math.max(1, Math.round(nh * sc));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      /* רקע: שקוף, או לבן/אפור-בהיר אטום כשהקובץ אינו שקוף באמת (נבדק לפי הפינות) */
+      const corner = i => d[i + 3] > 250 && d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235;
+      const whiteBg = corner(0) && corner((w - 1) * 4) && corner((h - 1) * w * 4) && corner(((h - 1) * w + w - 1) * 4);
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+        const i = (yy * w + xx) * 4;
+        const solid = whiteBg ? (d[i] < 225 || d[i + 1] < 225 || d[i + 2] < 225) : d[i + 3] > 110;
+        if (solid) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      }
+      if (x1 > x0 && y1 > y0) box = { x0: x0 / w, y0: y0 / h, x1: (x1 + 1) / w, y1: (y1 + 1) / h };
+    } catch (e) { box = null; } /* תמונה בלי הרשאת CORS — משאירים כמו שהיא */
+    FIT_CACHE.set(key, box);
+    return box;
+  }
+  function applyFit(img) {
+    const box = measureBox(img);
+    const W = img.clientWidth, H = img.clientHeight, nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!box || !W || !H || !nw || !nh) { img.style.scale = ''; img.style.translate = ''; return; }
+    const s0 = Math.min(W / nw, H / nh);                         /* object-fit: contain */
+    const bw = (box.x1 - box.x0) * nw * s0, bh = (box.y1 - box.y0) * nh * s0;
+    let k = Math.min(W / bw, H / bh);
+    k = Math.max(1, Math.min(k, 3));
+    const dx = (nw / 2 - (box.x0 + box.x1) / 2 * nw) * s0, dy = (nh / 2 - (box.y0 + box.y1) / 2 * nh) * s0;
+    if (k < 1.01 && Math.abs(dx) < 1 && Math.abs(dy) < 1) { img.style.scale = ''; img.style.translate = ''; return; }
+    img.style.scale = k.toFixed(4);
+    img.style.translate = (dx * k).toFixed(1) + 'px ' + (dy * k).toFixed(1) + 'px';
+  }
+  function fitCutout(img) {
+    if (img.__cf) { if (img.complete && img.naturalWidth) applyFit(img); return; }
+    img.__cf = 1;
+    const go = () => applyFit(img);
+    if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
+  }
+  function fitAll(root) { (root || document).querySelectorAll('img[data-cutout]').forEach(fitCutout); }
+  if (typeof document !== 'undefined') {
+    const start = () => {
+      fitAll();
+      new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+        if (n.nodeType !== 1) return;
+        if (n.matches && n.matches('img[data-cutout]')) fitCutout(n); else if (n.querySelectorAll) fitAll(n);
+      }))).observe(document.documentElement, { childList: true, subtree: true });
+      let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => fitAll(), 150); });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  }
 
   window.SPCars = {
     BRAND_ORDER, BRAND_LOGOS, brandMark, visual, lineCar, ghostName, isHeb, load, normalize, brandInfo, brandKey, BRANDS, PT, derivePowertrain, pickImage, thumb, placeholder, card, skeleton, mix,
