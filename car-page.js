@@ -606,6 +606,8 @@
   /* ── מתחרים (22.12.2026): כלל אחד לכל האתר — השוואות, "דגמים דומים", הגרף והכפתור "השווה למתחרים".
      מתחרה = מותג אחר, אותו מרכב, גודל דומה, מחיר דומה ואותו מספר שורות מושבים (7 מושבים רק מול 7 מושבים).
      כשיש פחות מ-3 כאלה: משלימים לפי תצורה (7 מושבים מול 7 מושבים, או אותה מערכת הנעה) בטווח רחב יותר.
+     יוקרה מול יוקרה בלבד, וספורט קיצוני (GTI, VRS, מאזדה 3 טורבו) מול ספורט קיצוני בלבד.
+     חריגים לכלל (כמו אקספנג P7+ מול CLA) נרשמים ב-RV_EXCEPTIONS, וחלים ברגע ששני הדגמים במאגר.
      אין מתחרה מתאים במאגר = לא מציגים. עדיף מעט השוואות נכונות מהשוואה לרכב לא קשור. */
   function rvBody(c) {
     const t = String(c.category || '').toLowerCase(), has = r => r.test(t), l = num(c.length), h = num(c.height);
@@ -625,18 +627,42 @@
     const k = [a, b].sort().join('+');
     return k === 'boxy+offroad' ? .3 : k === 'boxy+suv' ? 1 : null;
   }
+  const rvBrand = c => String(c.brand || '').normalize('NFD').replace(/[^a-z0-9\u05d0-\u05ea]/gi, '').toLowerCase();
+  /* מותגי יוקרה. מותג חדש שנכנס למאגר: להוסיף כאן אם הוא יוקרתי. */
+  const RV_LUX = /^(mercedes|מרצדס|bmw|במוו|audi|אאודי|lexus|לקסוס|volvo|וולוו|genesis|גנסיס|porsche|פורשה|landrover|לנדרובר|rangerover|jaguar|יגואר|cadillac|קאדילק|infiniti|אינפיניטי|maserati|מזראטי|lincoln|bentley|בנטלי|rollsroyce|ferrari|פרארי|lamborghini|למבורגיני|astonmartin|mclaren|lotus|לוטוס|alfaromeo|אלפארומאו|polestar|פולסטאר|lucid|denza|דנזה|yangwang|hongqi|הונגצי|ds$|dsautomobiles|דיאס)/;
+  function rvLux(c) { return RV_LUX.test(rvBrand(c)); }
+  /* ספורט קיצוני: לפי שם הדגם (GTI, VRS, Type R, AMG...), ואם אין — מנוע בעירה חזק מאוד ביחס לסגמנט */
+  function rvPerf(c) {
+    const b = rvBrand(c), m = String(c.model || '') + ' ' + String(c.slug || '').replace(/-/g, ' '), hp = num(c.horsepower) || 0, l = num(c.length) || 9999, pt = powertrain(c), body = rvBody(c);
+    if (/\b(gti|gtd|v?rs\d?|rsq\d|type[ -]?r|amg|abarth|jcw|john cooper|wrx|sti|vz\d?|mps|quadrifoglio|gr (yaris|corolla|86|supra))\b/i.test(m)) return true;
+    if ((/hyundai|יונדאי/.test(b) && /\bN\b/.test(String(c.model || ''))) || (/kia|קיה/.test(b) && /\bGT\b(?![ -]?line)/i.test(m)) || (/volkswagen|פולקסווגן/.test(b) && /\bR\b/.test(String(c.model || ''))) || (/bmw|במוו/.test(b) && /\bM\d\b/.test(m))) return true;
+    if (rvLux(c) || !/^(petrol|mhev|diesel)$/.test(pt || '')) return false;
+    return (body === 'hatch' || body === 'sedan') && l < 4800 ? hp >= 220 : body === 'suv' && l < 4700 && hp >= 280;
+  }
+  /* חריגים: זוגות שמתחרים למרות הכלל (מותג, ביטוי לשם הדגם) */
+  const RV_EXCEPTIONS = [
+    [[/xpeng|אקספנג/, /p7/i], [/mercedes|מרצדס/, /\bcla\b/i]],
+    [[/zeekr|זיקר/, /\b0?01\b/], [/volvo|וולוו/, /\bes ?90\b/i]]
+  ];
+  function rvException(a, b) {
+    const is = (c, r) => r[0].test(rvBrand(c)) && r[1].test(String(c.model || ''));
+    return RV_EXCEPTIONS.some(e => (is(a, e[0]) && is(b, e[1])) || (is(a, e[1]) && is(b, e[0])));
+  }
   function rivals(c, cars, max) {
-    const me = c.slug || c.id, body = rvBody(c), p = num(c.price), l = num(c.length), seven = rvSeven(c);
-    const bk = x => String(x.brand || '').normalize('NFD').replace(/[^a-z0-9\u05d0-\u05ea]/gi, '').toLowerCase(), mb = bk(c), pt = powertrain(c);
-    if (!body || !p || !l) return [];
+    const me = c.slug || c.id, body = rvBody(c), p = num(c.price), l = num(c.length), seven = rvSeven(c), mb = rvBrand(c), pt = powertrain(c), lux = rvLux(c), perf = rvPerf(c);
     const all = (cars || []).map(x => {
-      if (!x || (x.slug || x.id) === me || x.deleted || x.discontinued || bk(x) === mb) return null;
-      const g = rvBodyGap(body, rvBody(x)), xp = num(x.price), xl = num(x.length);
-      if (g == null || !xp || !xl || rvSeven(x) !== seven) return null;
+      if (!x || (x.slug || x.id) === me || x.deleted || x.discontinued || rvBrand(x) === mb) return null;
+      if (rvException(c, x)) return { x, tier: 1, score: -1 };
+      const xb = rvBody(x), xp = num(x.price), xl = num(x.length);
+      if (!body || !p || !l || !xb || !xp || !xl || rvSeven(x) !== seven || rvLux(x) !== lux || rvPerf(x) !== perf) return null;
+      /* VRS (ליפטבק) מול GTI (האצ'בק): בספורט קיצוני צורת המרכב פחות חשובה */
+      const g = perf && /^(hatch|sedan|sport)$/.test(body) && /^(hatch|sedan|sport)$/.test(xb) ? (xb === body ? 0 : .3) : rvBodyGap(body, xb);
+      if (g == null) return null;
       const dl = Math.abs(xl - l) / Math.max(xl, l), dp = Math.max(xp, p) / Math.min(xp, p), same = powertrain(x) === pt, ev = (powertrain(x) === 'ev') === (pt === 'ev');
       const score = dl / .04 + Math.log(dp) / .2 + g + (same ? 0 : ev ? .4 : 1.2);
-      const tier = dl <= .055 && dp <= (body === 'offroad' && g === 0 ? 1.5 : 1.4) ? 1 : (seven && dl <= .1 && dp <= 2) || (same && g < 1 && dl <= .09 && dp <= 1.6) ? 2 : 0;
-      return tier ? { x, tier, score } : null;
+      const near = dl <= .055 && dp <= (body === 'offroad' && g === 0 ? 1.5 : 1.4);
+      const wide = (seven && dl <= .1 && dp <= 2) || (same && g < 1 && dl <= .09 && dp <= 1.6) || ((lux || perf) && g < 1 && dl <= .1 && dp <= 1.6);
+      return near || wide ? { x, tier: near ? 1 : 2, score } : null;
     }).filter(Boolean).sort((a, b) => a.score - b.score);
     const t1 = all.filter(r => r.tier === 1);
     const out = t1.length >= 3 ? t1 : t1.concat(all.filter(r => r.tier === 2).slice(0, 4 - t1.length));

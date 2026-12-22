@@ -515,7 +515,7 @@ function buildSitemap(articles, cars = []) {
     ...groupByBrand(cars).filter(g => /^[a-z0-9\u0590-\u05ff]+$/.test(g.info.key)).map(g =>
       `<url><loc>${SITE}/cars/${encodeURIComponent(g.info.key)}/</loc><lastmod>${g.cars.map(carMod).sort().pop() || today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`),
     ...(ALL_LIVE_ARTICLES.some(a => a.cat === 'review' && numOf(a.score)) ? [`<url><loc>${SITE}/cars/ratings/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`] : []),
-    ...COMPARE_PAIRS.filter(p => p.rival || pinnedCompareKeys().has(p.key)).map(p =>
+    ...COMPARE_PAIRS.map(p =>
       `<url><loc>${SITE}/compare/${p.key}/</loc><lastmod>${[p.a, p.b].map(carMod).sort().pop() || today}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
     ...cars.flatMap(c => olderVersions(c).map(v =>
       `<url><loc>${SITE}/car/${c.slug}/${v.year}/</loc><lastmod>${String(v.replaced_at || '').slice(0, 10) || today}</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>`)),
@@ -1261,7 +1261,7 @@ function comparePairs(cars) {
     if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y, rival: true }); }
   }
   /* עמודים ישנים שאינם בין מתחרים (rival: false): הכתובת ממשיכה לעבוד כדי לא להחזיר 404 לגוגל,
-     אבל הם לא מקושרים משום מקום באתר, ובמפת האתר נשארות מהם רק ההשוואות הקבועות. */
+     ונשארת במפת האתר כדי שמי שמחפש בגוגל ימצא אותה, אבל אף עמוד באתר לא מקשר אליה (החלטה מ-22.12.2026). */
   /* השוואות קבועות: דפים שגוגל כבר מכיר ומדרג (נובמבר 2026). נשמרים תמיד, כל עוד שני הדגמים קיימים במאגר,
      גם אם דגם חדש שנוסף קרוב יותר במחיר ודוחק אותם מהבחירה האוטומטית. הכתובת נשארת זהה לכתובת המקורית. */
   const bySlug = new Map(cars.map(c => [c.slug, c]));
@@ -1799,7 +1799,7 @@ function buildCarsIndexHTML(cars) {
     const label = (pre ? he.slice(pre.length + 1) : he) + ' ' + c.year;
     return `<li><a href="/car/${esc(c.slug)}/" title="${esc(he)} ${esc(c.year)}">${esc(label)}</a>${c.discontinued ? `<span>${esc(notNewTxt(c))}</span>` : num(c.price) ? `<span>מ-${formatPriceILS(num(c.price))}</span>` : ''}</li>`;
   }).join('')}</ul></div>`).join('');
-  return `${CARS_INDEX_CSS}<section class="sp-cidx" aria-labelledby="sp-cidx-t"><div class="cx-wrap"><h2 id="sp-cidx-t">כל הדגמים במאגר</h2><p>${cars.length} דגמים של ${sorted.length} מותגים, עם מחיר, מפרט טכני ואבזור.</p><div class="sp-cidx-grid">${blocks}</div>${COMPARE_PAIRS.length ? `<h2 style="margin-top:34px">השוואות</h2><p>מחיר ומפרט זה לצד זה, מול המתחרים הקרובים.</p><ul class="sp-cidx-cmp">${COMPARE_PAIRS.slice(0, 18).map(p => `<li><a href="/compare/${esc(p.key)}/">${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}</a></li>`).join('')}</ul>` : ''}</div></section>`;
+  return `${CARS_INDEX_CSS}<section class="sp-cidx" aria-labelledby="sp-cidx-t"><div class="cx-wrap"><h2 id="sp-cidx-t">כל הדגמים במאגר</h2><p>${cars.length} דגמים של ${sorted.length} מותגים, עם מחיר, מפרט טכני ואבזור.</p><div class="sp-cidx-grid">${blocks}</div>${COMPARE_PAIRS.length ? `<h2 style="margin-top:34px">השוואות</h2><p>מחיר ומפרט זה לצד זה, מול המתחרים הקרובים.</p><ul class="sp-cidx-cmp">${COMPARE_PAIRS.filter(p => p.rival).slice(0, 18).map(p => `<li><a href="/compare/${esc(p.key)}/">${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}</a></li>`).join('')}</ul>` : ''}</div></section>`;
 }
 function buildCarsItemList(cars) {
   const ld = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'מאגר הרכבים של ספידומטר', numberOfItems: cars.length,
