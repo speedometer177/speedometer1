@@ -603,14 +603,49 @@
     return t.trim() || null;
   }
   const SEG_HE = { suv: 'קרוסאובר / SUV', sedan: 'סדאן', wagon: 'סטיישן', city: 'עירוני', hatch: 'האצ׳בק', pickup: 'טנדר', mpv: 'מיניוואן' };
-  /* מתחרים: אותו סגמנט, הקרובים ביותר במחיר (או בגודל כשאין מחיר) — עד 6, והדגם עצמו בגרסה שנבחרה */
+  /* ── מתחרים (22.12.2026): כלל אחד לכל האתר — השוואות, "דגמים דומים", הגרף והכפתור "השווה למתחרים".
+     מתחרה = מותג אחר, אותו מרכב, גודל דומה, מחיר דומה ואותו מספר שורות מושבים (7 מושבים רק מול 7 מושבים).
+     כשיש פחות מ-3 כאלה: משלימים לפי תצורה (7 מושבים מול 7 מושבים, או אותה מערכת הנעה) בטווח רחב יותר.
+     אין מתחרה מתאים במאגר = לא מציגים. עדיף מעט השוואות נכונות מהשוואה לרכב לא קשור. */
+  function rvBody(c) {
+    const t = String(c.category || '').toLowerCase(), has = r => r.test(t), l = num(c.length), h = num(c.height);
+    if (has(/טנדר|pickup|פיקאפ/)) return 'pickup';
+    if (has(/מיניוואן|mpv|(^|\s)ואן/)) return 'mpv';
+    if (has(/רכב שטח|ג'יפ|jeep/)) return 'offroad';
+    if (has(/קרוסאובר|crossover|suv|פנאי/)) return h && l && h >= 1780 && h / l > .37 && !rvSeven(c) ? 'boxy' : 'suv';
+    if (has(/שוטינג|סטיישן|סדאן|sedan|ליפטבק|פאסטבק|משפחתית/)) return 'sedan';
+    if (has(/הא?ט?צ'?בק|hatch|סופרמיני|מיני|עירוני/)) return 'hatch';
+    if (has(/ספורט|קופה|רודסטר/)) return 'sport';
+    return null;
+  }
+  function rvSeven(c) { return /7\s*מקומות|7 מושבים|שבעה מושבים/.test(String(c.category || '')) || num(c.seats) >= 7; }
+  /* offroad (רכבי שטח) מול רכבי פנאי קופסתיים (boxy) — כן; מול קרוסאובר רגיל — לא. boxy מתאים גם לקרוסאובר. */
+  function rvBodyGap(a, b) {
+    if (!a || !b) return null; if (a === b) return 0;
+    const k = [a, b].sort().join('+');
+    return k === 'boxy+offroad' ? .3 : k === 'boxy+suv' ? 1 : null;
+  }
+  function rivals(c, cars, max) {
+    const me = c.slug || c.id, body = rvBody(c), p = num(c.price), l = num(c.length), seven = rvSeven(c);
+    const bk = x => String(x.brand || '').normalize('NFD').replace(/[^a-z0-9\u05d0-\u05ea]/gi, '').toLowerCase(), mb = bk(c), pt = powertrain(c);
+    if (!body || !p || !l) return [];
+    const all = (cars || []).map(x => {
+      if (!x || (x.slug || x.id) === me || x.deleted || x.discontinued || bk(x) === mb) return null;
+      const g = rvBodyGap(body, rvBody(x)), xp = num(x.price), xl = num(x.length);
+      if (g == null || !xp || !xl || rvSeven(x) !== seven) return null;
+      const dl = Math.abs(xl - l) / Math.max(xl, l), dp = Math.max(xp, p) / Math.min(xp, p), same = powertrain(x) === pt, ev = (powertrain(x) === 'ev') === (pt === 'ev');
+      const score = dl / .04 + Math.log(dp) / .2 + g + (same ? 0 : ev ? .4 : 1.2);
+      const tier = dl <= .055 && dp <= (body === 'offroad' && g === 0 ? 1.5 : 1.4) ? 1 : (seven && dl <= .1 && dp <= 2) || (same && g < 1 && dl <= .09 && dp <= 1.6) ? 2 : 0;
+      return tier ? { x, tier, score } : null;
+    }).filter(Boolean).sort((a, b) => a.score - b.score);
+    const t1 = all.filter(r => r.tier === 1);
+    const out = t1.length >= 3 ? t1 : t1.concat(all.filter(r => r.tier === 2).slice(0, 4 - t1.length));
+    return out.slice(0, max || 5).map(r => r.x);
+  }
+  /* המתחרים לגרף: לפי הכלל המשותף rivals, והדגם עצמו בגרסה שנבחרה */
   function svPeers(c, cars, m) {
-    const k = segKey(c.category); if (!k) return [];
-    const me = c.slug || c.id, base = x => { const ts = trimsOf(x); return ts.length ? specOf(x, ts[0]) : x; };
-    const ref = num(m.price) || num(c.price), refL = num(m.length) || num(c.length);
-    const near = x => { const p = num(x.price), l = num(x.length); if (ref && p) return Math.abs(p - ref) / ref; if (refL && l) return Math.abs(l - refL) / refL + .5; return 9; };
-    const list = (cars || []).filter(x => (x.slug || x.id) !== me && !x.deleted && segKey(x.category) === k).sort((a, b) => near(a) - near(b)).slice(0, 6);
-    return list.map(x => ({ l: x.model, m: base(x), sel: false })).concat([{ l: c.model, m: m, sel: true }]);
+    const base = x => { const ts = trimsOf(x); return ts.length ? specOf(x, ts[0]) : x; };
+    return rivals(c, cars, 6).map(x => ({ l: x.model, m: base(x), sel: false })).concat([{ l: c.model, m: m, sel: true }]);
   }
   /* נתוני הגרף: בין גרסאות הדגם, או מול המתחרים בסגמנט — הגולש בוחר (כשיש את שתי האפשרויות) */
   function svSeries(c, cars, ti, mode) {
@@ -621,7 +656,7 @@
     const md = modes.indexOf(mode) !== -1 ? mode : modes[0];
     const seg = SEG_HE[segKey(c.category)] || c.category;
     if (md === 'trims') return { mode: 'trims', modes, title: 'השוואה בין הגרסאות', note: 'לפי נתוני היצרן', pts: vs.map((t, i) => ({ l: t.name, m: specOf(c, t), sel: i === ti })) };
-    return { mode: 'peers', modes, title: 'מול המתחרים בסגמנט', note: seg + ' · הקרובים במחיר במאגר', pts: peers };
+    return { mode: 'peers', modes, title: 'מול המתחרים בסגמנט', note: seg + ' · דומים בגודל, במחיר ובתצורה', pts: peers };
   }
   function svMetrics(se) { return SV_METRICS.filter(mt => se.pts.filter(p => mt.get(p.m) != null).length >= 2); }
   function svChartHTML(se, mk) {
@@ -1253,16 +1288,11 @@
     const els = Array.from(el.querySelectorAll('.rv-in'));
     if (RM || !('IntersectionObserver' in win)) els.forEach(x => x.classList.add('on'));
     else { const io = new win.IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .12 }); els.forEach(x => io.observe(x)); ac.signal.addEventListener('abort', () => io.disconnect()); }
-    /* "השווה למתחרים": פותח את מסך ההשוואה עם הדגם + עד 3 דגמים מאותה קטגוריה במאגר */
+    /* "השווה למתחרים": פותח את מסך ההשוואה עם הדגם + עד 3 מתחרים (rivals) */
     el.addEventListener('click', e => {
       if (!e.target.closest('[data-rv-rivals]')) return;
       const S = root.SPCars; if (!S || !S.openCompare) return;
-      const me = c.slug || c.id, p0 = num(c.price);
-      const others = (cars || []).filter(x => (x.slug || x.id) !== me);
-      const near = (a, b) => p0 ? Math.abs((num(a.price) || 1e9) - p0) - Math.abs((num(b.price) || 1e9) - p0) : 0;
-      /* קודם אותה קטגוריה, ואם אין מספיק — הקרובים במחיר (עדיפות לאותו סוג הנעה) */
-      let peers = others.filter(x => x.category && x.category === c.category).sort(near);
-      if (peers.length < 3) peers = peers.concat(others.filter(x => peers.indexOf(x) === -1).sort((a, b) => ((powertrain(b) === powertrain(c)) - (powertrain(a) === powertrain(c))) || near(a, b)));
+      const me = c.slug || c.id, peers = rivals(c, cars, 3);
       S.openCompare([me].concat(peers.slice(0, 3).map(x => x.slug || x.id)));
     }, O);
   }
@@ -1570,7 +1600,7 @@
     }
   }
 
-  const api = { render, viewHTML, mount, specOf, SPEC_SECTIONS, sixSpecs, trimsOf, merged, images };
+  const api = { render, viewHTML, mount, rivals, specOf, SPEC_SECTIONS, sixSpecs, trimsOf, merged, images };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SPCarPage = api;
 })(typeof window !== 'undefined' ? window : this);

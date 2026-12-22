@@ -515,7 +515,7 @@ function buildSitemap(articles, cars = []) {
     ...groupByBrand(cars).filter(g => /^[a-z0-9\u0590-\u05ff]+$/.test(g.info.key)).map(g =>
       `<url><loc>${SITE}/cars/${encodeURIComponent(g.info.key)}/</loc><lastmod>${g.cars.map(carMod).sort().pop() || today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`),
     ...(ALL_LIVE_ARTICLES.some(a => a.cat === 'review' && numOf(a.score)) ? [`<url><loc>${SITE}/cars/ratings/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`] : []),
-    ...COMPARE_PAIRS.map(p =>
+    ...COMPARE_PAIRS.filter(p => p.rival || pinnedCompareKeys().has(p.key)).map(p =>
       `<url><loc>${SITE}/compare/${p.key}/</loc><lastmod>${[p.a, p.b].map(carMod).sort().pop() || today}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
     ...cars.flatMap(c => olderVersions(c).map(v =>
       `<url><loc>${SITE}/car/${c.slug}/${v.year}/</loc><lastmod>${String(v.replaced_at || '').slice(0, 10) || today}</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>`)),
@@ -702,10 +702,11 @@ function buildCarsFooterLinks(cars) {
   return carLinks + buildFooterCompareLinks();
 }
 /* השוואות פופולריות בפוטר של כל עמוד (גם דף הבית): קודם ההשוואות הקבועות שגוגל כבר מדרג, ואחריהן השאר, עד 16 */
+function pinnedCompareKeys() { return new Set(PINNED_COMPARE_PAIRS.map(([x, y]) => [x, y].sort((m, n) => m.localeCompare(n)).join('-vs-'))); }
 function buildFooterCompareLinks() {
-  if (!COMPARE_PAIRS.length) return '';
-  const pinned = new Set(PINNED_COMPARE_PAIRS.map(([x, y]) => [x, y].sort((m, n) => m.localeCompare(n)).join('-vs-')));
-  const ordered = [...COMPARE_PAIRS.filter(p => pinned.has(p.key)), ...COMPARE_PAIRS.filter(p => !pinned.has(p.key))].slice(0, 16);
+  const pairs = COMPARE_PAIRS.filter(p => p.rival); if (!pairs.length) return '';
+  const pinned = pinnedCompareKeys();
+  const ordered = [...pairs.filter(p => pinned.has(p.key)), ...pairs.filter(p => !pinned.has(p.key))].slice(0, 16);
   return `<span style="flex-basis:100%;margin-top:10px;font-weight:700;color:rgba(255,255,255,0.9);">השוואות פופולריות</span>` +
     ordered.map(p => `<a href="/compare/${esc(p.key)}/" style="color:rgba(255,255,255,0.75);">${esc(carHeName(p.a))} מול ${esc(carHeName(p.b))}</a>`).join('');
 }
@@ -1016,7 +1017,7 @@ function buildCarSeoBlock(c, allCars) {
   const arts = (LINK_GRAPH.articlesByCar.get(c.slug) || []).slice(0, 8);
   const artsHTML = arts.length ? `<ul class="sp-cs-links">${arts.map(a => `<li><a href="/article/${a.id}/">${esc(a.title)}</a></li>`).join('')}</ul>` : '';
 
-  const similar = (allCars || []).filter(x => x.slug !== c.slug && x.category && x.category === c.category).slice(0, 8);
+  const similar = rivalsOf(c, allCars || [], 8);
   const brandMates = (allCars || []).filter(x => x.slug !== c.slug && x.brand === c.brand && !similar.includes(x)).slice(0, 6);
   const pill = x => `<li><a href="/car/${esc(x.slug)}/">${esc(carHeName(x))} ${esc(x.year)}</a></li>`;
   const simHTML = (similar.length ? `<h4>דגמים דומים</h4><ul class="sp-cs-sim">${similar.map(pill).join('')}</ul>` : '') +
@@ -1247,22 +1248,20 @@ async function writeBrandPages(cars) {
 
 /* ═══════════════════ עמודי השוואה: /compare/{a}-vs-{b}/ ═══════════════════
    להשוואה לא הייתה כתובת (חלון שנפתח מעל העמוד), ולכן אי אפשר היה לשתף או לאנדקס "X מול Y".
-   לכל דגם נבנים עמודי השוואה מול עד 5 המתחרים הקרובים אליו (אותו סוג מרכב, המחיר הקרוב ביותר).
+   22.12.2026: לכל דגם נבנות השוואות רק מול מתחרים אמיתיים, לפי הכלל המשותף rivals שב-car-page.js
+   (מותג אחר, אותו מרכב, גודל ומחיר דומים, 7 מושבים רק מול 7 מושבים). קודם נבחר כל SUV במחיר קרוב.
    כל שורה ומשפט בעמוד מחושבים מהנתונים שבמאגר בלבד; שדה שחסר בשני הרכבים לא מוצג. */
-const BODY_GROUPS = [['קרוסאובר', 'suv', 'פנאי', "ג'יפ"], ['סדאן', 'ליפטבק', 'סטיישן'], ["הטצ'בק", 'האצ', 'מיני', 'עירוני', 'סופרמיני'], ['מיניוואן', 'ואן'], ['טנדר']];
-function bodyGroup(c) { const t = String(c.category || '').toLowerCase(); return BODY_GROUPS.findIndex(g => g.some(k => t.includes(k))); }
-/* כמה השוואות לכל דגם: עד CMP_PER_CAR המתחרים הקרובים ביותר במחיר, בטווח של CMP_PRICE_WINDOW (35%) ממנו.
-   ההשוואות מצטברות: כל דגם חדש שנוסף למאגר מוסיף לעצמו השוואות, וההשוואות הקבועות (PINNED_COMPARE_PAIRS) לא נדחקות. */
-const CMP_PER_CAR = 5, CMP_PRICE_WINDOW = 0.35;
+const CMP_PER_CAR = 5;
+function rivalsOf(c, cars, max) { return spCarPage && typeof spCarPage.rivals === 'function' ? Array.from(spCarPage.rivals(c, cars, max || CMP_PER_CAR)) : []; }
 function comparePairs(cars) {
   const seen = new Set(), pairs = [];
   const active = cars.filter(c => !c.discontinued); // דגם שהופסק לא מקבל השוואות חדשות (הקיימות נשמרות למטה)
-  for (const a of active) {
-    const pa = numOf(a.price), ga = bodyGroup(a); if (!pa || ga < 0) continue;
-    active.filter(b => b !== a && numOf(b.price) && bodyGroup(b) === ga && Math.abs(numOf(b.price) - pa) / pa <= CMP_PRICE_WINDOW)
-      .sort((x, y) => Math.abs(numOf(x.price) - pa) - Math.abs(numOf(y.price) - pa)).slice(0, CMP_PER_CAR)
-      .forEach(b => { const [x, y] = [a, b].sort((m, n) => String(m.slug).localeCompare(String(n.slug))); const k = `${x.slug}-vs-${y.slug}`; if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y }); } });
+  for (const a of active) for (const b of rivalsOf(a, active)) {
+    const [x, y] = [a, b].sort((m, n) => String(m.slug).localeCompare(String(n.slug))); const k = `${x.slug}-vs-${y.slug}`;
+    if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y, rival: true }); }
   }
+  /* עמודים ישנים שאינם בין מתחרים (rival: false): הכתובת ממשיכה לעבוד כדי לא להחזיר 404 לגוגל,
+     אבל הם לא מקושרים משום מקום באתר, ובמפת האתר נשארות מהם רק ההשוואות הקבועות. */
   /* השוואות קבועות: דפים שגוגל כבר מכיר ומדרג (נובמבר 2026). נשמרים תמיד, כל עוד שני הדגמים קיימים במאגר,
      גם אם דגם חדש שנוסף קרוב יותר במחיר ודוחק אותם מהבחירה האוטומטית. הכתובת נשארת זהה לכתובת המקורית. */
   const bySlug = new Map(cars.map(c => [c.slug, c]));
@@ -1270,7 +1269,7 @@ function comparePairs(cars) {
     const byOld = s => cars.find(c => Array.isArray(c.old_slugs) && c.old_slugs.indexOf(s) !== -1);
     const a = bySlug.get(s1) || byOld(s1), b = bySlug.get(s2) || byOld(s2); if (!a || !b || a === b) continue;
     const [x, y] = [a, b].sort((m, n) => String(m.slug).localeCompare(String(n.slug))); const k = `${x.slug}-vs-${y.slug}`;
-    if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y }); }
+    if (!seen.has(k)) { seen.add(k); pairs.push({ key: k, a: x, b: y, rival: false }); }
   }
   return pairs;
 }
@@ -1737,7 +1736,14 @@ async function writeArchivePages(carTemplate, cars) {
 let COMPARE_PAIRS = [], PAIRS_BY_CAR = new Map();
 function planComparePairs(cars) {
   COMPARE_PAIRS = comparePairs(cars); PAIRS_BY_CAR = new Map();
-  for (const p of COMPARE_PAIRS) for (const c of [p.a, p.b]) { if (!PAIRS_BY_CAR.has(c.slug)) PAIRS_BY_CAR.set(c.slug, []); PAIRS_BY_CAR.get(c.slug).push(p); }
+  const shown = COMPARE_PAIRS.filter(p => p.rival); // רק מתחרים אמיתיים מקושרים בעמודים
+  for (const p of shown) for (const c of [p.a, p.b]) { if (!PAIRS_BY_CAR.has(c.slug)) PAIRS_BY_CAR.set(c.slug, []); PAIRS_BY_CAR.get(c.slug).push(p); }
+  /* לכל דגם: קודם המתחרים הקרובים ביותר אליו, ואחריהם דגמים שהוא מתחרה שלהם */
+  for (const [slug, list] of PAIRS_BY_CAR) {
+    const me = cars.find(c => c.slug === slug), rank = rivalsOf(me, cars).map(x => x.slug);
+    const pos = p => { const i = rank.indexOf(p.a.slug === slug ? p.b.slug : p.a.slug); return i < 0 ? 99 : i; };
+    list.sort((x, y) => pos(x) - pos(y));
+  }
 }
 /* 20.12.2026: השוואה שאחד הרכבים שלה ירד מהמאגר נעלמה והחזירה 404. עכשיו היא מפנה לעמוד הרכב שנשאר. */
 async function writeComparePages(carTemplate, cars = []) {
@@ -2095,7 +2101,7 @@ function renderCarBodyHTML(c, allCars) {
       </div>`;
   }
 
-  const related = allCars.filter(x => x.category === c.category && x.slug !== c.slug).slice(0, 3);
+  const related = rivalsOf(c, allCars, 3);
   const relatedHtml = related.map(r => `
       <a class="related-card" href="/car/${esc(r.slug)}/" aria-label="${esc(r.brand)} ${esc(r.model)} ${r.year}">
         <div class="related-card-img">
