@@ -631,9 +631,12 @@
   /* מותגי יוקרה. מותג חדש שנכנס למאגר: להוסיף כאן אם הוא יוקרתי. */
   const RV_LUX = /^(mercedes|מרצדס|bmw|במוו|audi|אאודי|lexus|לקסוס|volvo|וולוו|genesis|גנסיס|porsche|פורשה|landrover|לנדרובר|rangerover|jaguar|יגואר|cadillac|קאדילק|infiniti|אינפיניטי|maserati|מזראטי|lincoln|bentley|בנטלי|rollsroyce|ferrari|פרארי|lamborghini|למבורגיני|astonmartin|mclaren|lotus|לוטוס|alfaromeo|אלפארומאו|polestar|פולסטאר|lucid|denza|דנזה|yangwang|hongqi|הונגצי|ds$|dsautomobiles|דיאס)/;
   function rvLux(c) { return RV_LUX.test(rvBrand(c)); }
-  /* ספורט קיצוני: לפי שם הדגם (GTI, VRS, Type R, AMG...), ואם אין — מנוע בעירה חזק מאוד ביחס לסגמנט */
+  /* מותגי ספורט: כל דגם שלהם נחשב ספורט קיצוני ומתמודד מול VRS, GTI ודומיהם */
+  const RV_SPORT = /^(cupra|קופרה|abarth|אבארט|alpine|אלפין)/;
+  /* ספורט קיצוני: מותג ספורט, או לפי שם הדגם (GTI, VRS, Type R, AMG...), ואם אין — מנוע בעירה חזק מאוד ביחס לסגמנט */
   function rvPerf(c) {
     const b = rvBrand(c), m = String(c.model || '') + ' ' + String(c.slug || '').replace(/-/g, ' '), hp = num(c.horsepower) || 0, l = num(c.length) || 9999, pt = powertrain(c), body = rvBody(c);
+    if (RV_SPORT.test(b)) return true;
     if (/\b(gti|gtd|v?rs\d?|rsq\d|type[ -]?r|amg|abarth|jcw|john cooper|wrx|sti|vz\d?|mps|quadrifoglio|gr (yaris|corolla|86|supra))\b/i.test(m)) return true;
     if ((/hyundai|יונדאי/.test(b) && /\bN\b/.test(String(c.model || ''))) || (/kia|קיה/.test(b) && /\bGT\b(?![ -]?line)/i.test(m)) || (/volkswagen|פולקסווגן/.test(b) && /\bR\b/.test(String(c.model || ''))) || (/bmw|במוו/.test(b) && /\bM\d\b/.test(m))) return true;
     if (rvLux(c) || !/^(petrol|mhev|diesel)$/.test(pt || '')) return false;
@@ -656,7 +659,8 @@
       const xb = rvBody(x), xp = num(x.price), xl = num(x.length);
       if (!body || !p || !l || !xb || !xp || !xl || rvSeven(x) !== seven || rvLux(x) !== lux || rvPerf(x) !== perf) return null;
       /* VRS (ליפטבק) מול GTI (האצ'בק): בספורט קיצוני צורת המרכב פחות חשובה */
-      const g = perf && /^(hatch|sedan|sport)$/.test(body) && /^(hatch|sedan|sport)$/.test(xb) ? (xb === body ? 0 : .3) : rvBodyGap(body, xb);
+      const sp = /^(hatch|sedan|sport)$/, cross = /^(hatch|sedan|suv)$/;
+      const g = xb === body ? 0 : perf && sp.test(body) && sp.test(xb) ? .3 : perf && cross.test(body) && cross.test(xb) ? .8 : rvBodyGap(body, xb); // פורמנטור מול VRS: מותר
       if (g == null) return null;
       const dl = Math.abs(xl - l) / Math.max(xl, l), dp = Math.max(xp, p) / Math.min(xp, p), same = powertrain(x) === pt, ev = (powertrain(x) === 'ev') === (pt === 'ev');
       const score = dl / .04 + Math.log(dp) / .2 + g + (same ? 0 : ev ? .4 : 1.2);
