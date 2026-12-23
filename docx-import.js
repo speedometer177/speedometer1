@@ -802,7 +802,7 @@
   /* ═════════ ממשק הדפדפן ═════════ */
   if (typeof document === 'undefined') return api;
 
-  var MAMMOTH_URL = 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js';
+  var MAMMOTH_URL = 'https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js';
   var mammothPromise = null;
   function loadMammoth() {
     if (window.mammoth) return Promise.resolve(window.mammoth);

@@ -70,6 +70,12 @@
   let _pollTimer = null;
   let _lastLoadIso = null;    // מתי נטענה הרשימה לאחרונה (לזיהוי כותרות חדשות)
 
+  // SECURITY-FIX 2026-12-20: קישור מקור רק אם הוא http/https (חוסם javascript: מפיד זדוני)
+  function safeHref(u) {
+    u = String(u || '').trim();
+    return /^https?:\/\//i.test(u) ? escapeAttr(u) : '#';
+  }
+
   function escapeAttr(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -763,7 +769,7 @@
     if (dups.length) {
       srcBadge = '<span class="news-src-badge" onclick="toggleNewsSources(this)" title="אותה ידיעה דווחה גם במקורות נוספים">📰 ' + (dups.length + 1) + ' מקורות</span>';
       srcList = '<div class="news-src-list">דווח גם ב: ' + dups.map(function (d) {
-        return '<a href="' + escapeAttr(d.source_url) + '" target="_blank" rel="noopener">' + escapeAttr(d.source_name) + ' ↗</a>';
+        return '<a href="' + safeHref(d.source_url) + '" target="_blank" rel="noopener">' + escapeAttr(d.source_name) + ' ↗</a>';
       }).join(' · ') + '</div>';
     }
 
@@ -776,7 +782,7 @@
         '</div>' +
       '</div>' +
       '<div class="adm-row-bottom">' +
-        '<a href="' + escapeAttr(h.source_url) + '" target="_blank" rel="noopener" class="tbl-btn">מקור ↗</a>' +
+        '<a href="' + safeHref(h.source_url) + '" target="_blank" rel="noopener" class="tbl-btn">מקור ↗</a>' +
         '<div class="tbl-actions">' + writeBtn +
           '<button class="tbl-btn del" onclick="dismissHeadline(' + h.id + ')">✕ דחה</button>' +
         '</div>' +

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>try{if(top!==self)top.location.replace(self.location.href);}catch(e){}</script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.2/dist/purify.min.js" integrity="sha384-Zde7GXYEqivtf6MDEdlJYlSvFw8HvMuFNe97MxA/ZaALvsMNSB/+vUheqcIZyTlL" crossorigin="anonymous" defer></script>
 <!-- Google Analytics GA4: /sp-ga.js (כותרת נכונה, מעברי עמוד, בלי ביקורי המנהל) -->
 <script src="/sp-ga.js?v=1" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -91,7 +91,7 @@
 <link rel="dns-prefetch" href="//fonts.gstatic.com">
 <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 <meta http-equiv="x-dns-prefetch-control" content="on">
-<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous">
 <!-- LCP preload: read first article image from localStorage so browser starts fetching before JS runs -->
 <script>try{var _lcp=JSON.parse(localStorage.getItem('speedometer_articles_v3')||'[]');var _img=_lcp[0]&&_lcp[0].img;if(_img&&_img.startsWith('http')){var _l=document.createElement('link');_l.rel='preload';_l.as='image';_l.href=_img;_l.fetchPriority='high';document.head.appendChild(_l);}}catch(e){}</script>
 <!-- גופנים: טעינה חוסמת עם display=swap — הגופן האמיתי נטען ומוחל מיד גם בביקור ראשון (optional לא הוחל בביקור ראשון) -->
@@ -2779,13 +2779,13 @@ body.dark-mode .cmp-car-img{background:#1c1c22}
 
 <!-- סדר קריטי: app.js ראשון — האתר מצייר תוכן מיד גם אם ה-CDN של supabase איטי/חסום; הספרייה מתחברת כשתגיע -->
 <script src="/comparison.js" defer></script>
-<script src="/docx-import.js?v=20261206a" defer></script>
+<script src="/docx-import.js?v=20261223s" defer></script>
 <script src="/app.js?v=20261208b" defer></script>
 <script src="/ads.js" defer></script>
-<script src="/news.js?v=20261116a" defer></script>
+<script src="/news.js?v=20261223s" defer></script>
 <script src="/sp-reports.js?v=1" defer></script>
 <script src="/cars-admin.js?v=20261213a" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer onload="window.__initSb&&window.__initSb()"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" defer onload="window.__initSb&&window.__initSb()"></script>
 
 
 <!-- ════ SKIP LINK ════ -->

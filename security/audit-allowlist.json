@@ -1,0 +1,13 @@
+{
+  "_הסבר": "חריגות מאושרות בלבד. כל חריגה חלה רק על הגרסה המדויקת שכתובה בה, ופגה בתאריך expires. אחרי התאריך הפרסום ייחסם עד שמשדרגים או מאריכים במודע.",
+  "exceptions": [
+    {
+      "package": "jspdf",
+      "version": "2.5.1",
+      "advisories": ["GHSA-w532-jxjh-hjhj", "GHSA-8mvj-3j78-4qmw", "GHSA-f8cm-6447-x5h2", "GHSA-pqxr-3g65-p328", "GHSA-95fx-jjr5-f39c", "GHSA-9vjf-qc39-jprp", "GHSA-67pg-wm7f-q7fj", "GHSA-p5xg-68wr-hm3m", "GHSA-7x6v-j9x4-qf24", "GHSA-wfv2-pwc8-crg5"],
+      "reason": "נטען רק בפאנל הניהול (ads.js) לייצוא דוח פרסומות, ומשתמש רק ב-addImage של תמונה שהפאנל עצמו יצר. החולשות נמצאות ב-AcroForm, addJS, html ו-Node, שלא בשימוש. לשדרג ל-4.2.1.",
+      "approved": "2026-12-20",
+      "expires": "2027-03-31"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+name: Security checks and deploy
+
+# SECURITY-CHECK: 2026-12-20
+# בכל שינוי באתר: בדיקות אבטחה, ורק אם עברו, פרסום ל-GitHub Pages.
+# דורש: Settings ← Pages ← Source = GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_run:
+    workflows: ['Generate Static Article Pages']
+    types: [completed]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-and-pages
+  cancel-in-progress: false
+
+jobs:
+  static:
+    name: בדיקות סטטיות (מפתחות, תלויות, קלט, רגרסיות)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || '' }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Static security checks
+        run: node scripts/security-check.mjs
+
+  live:
+    name: בדיקות חיות מול השרת (RLS, אחסון, פונקציות)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || '' }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Live security checks
+        run: node scripts/security-live-check.mjs
+
+  deploy:
+    name: פרסום לאתר
+    needs: [static, live]
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+      - name: Prepare site files
+        run: |
+          mkdir _site
+          rsync -a ./ _site/ \
+            --exclude .git --exclude .github --exclude _site \
+            --exclude scripts --exclude security --exclude node_modules \
+            --exclude package.json --exclude package-lock.json
+          echo "files: $(find _site -type f | wc -l), size: $(du -sh _site | cut -f1)"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

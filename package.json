@@ -8,6 +8,6 @@
     "generate": "node scripts/generate-static-pages.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.108.2"
+    "@supabase/supabase-js": "2.120.1"
   }
 }
