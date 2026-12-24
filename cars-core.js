@@ -359,7 +359,7 @@
     const line = [engineLiters(c), c._pts && c._pts.length ? c._pts.map(p => PT[p].label).join(' / ') : null, gearShort(c)].filter(Boolean);
     if (!line.length && num(c.horsepower)) line.push(fmtNum(c.horsepower) + ' כ״ס');
     /* בסינון לשנה שקודמת לשנתון שבמאגר (דגם 2026 בסינון 2024): בלי מחיר, "הדגם אינו נמכר כרכב חדש" */
-    const pastYear = !!(opts.yearView && num(c.year) && opts.yearView < num(c.year));
+    const pastYear = !!(opts.yearView && num(c.year) && opts.yearView < Math.min(num(c.year), new Date().getFullYear())); // 24.12.2026: השנה הנוכחית בלוח עדיין נמכרת כחדשה, גם כשהעמוד כבר עודכן לשנתון הבא
     const price = (c.discontinued || pastYear) ? null : fmtPrice(c.price); // לא משווק כרכב חדש = בלי מחיר
     const inCmp = Compare.has(c._slug), fav = Fav.has(c._slug);
     return '<article class="cx-card" data-slug="' + esc(c._slug) + '"' + (opts.i != null ? ' style="--i:' + opts.i + '"' : '') + (opts.reveal ? ' data-reveal' : '') + '>' +

@@ -243,7 +243,7 @@
   </div>
 </section>
 
-<script src="/cars-core.js?v=20"></script>
+<script src="/cars-core.js?v=21"></script>
 <script>
 /* ═══ ספידומטר — מאגר הרכבים, דף הבית (v4, 29.10.2026) ═══ */
 (function () {
@@ -492,7 +492,7 @@
       mark.hidden = false; mark.innerHTML = S.brandMark(b.key, b.name);
       $('r-crumb').innerHTML = '<a href="/cars-list.html?view=brands" data-route="view=brands">מותגים</a> › ' + esc(b.name);
       $('r-title').innerHTML = '<bdi>' + esc(b.name) + '</bdi>' + (b.he && b.he !== b.name ? ' · ' + esc(b.he) : '');
-      $('r-sub').textContent = 'כל הדגמים החדשים בישראל ' + (q.year && q.year !== 'all' ? q.year : '2025\u20112026');
+      $('r-sub').textContent = 'כל הדגמים החדשים בישראל ' + (q.year && q.year !== 'all' ? q.year : NEW_FROM + '\u2011' + Math.max(NEW_FROM + 1, ...CARS.map(c => S.num(c.year) || 0)));
       document.title = (b.he && b.he !== b.name ? b.he + ' (' + b.name + ')' : b.name) + ' — כל הדגמים בישראל, מחירים ומפרטים | ספידומטר';
       if (b.n > 0) { setCanon(location.origin + brandUrl(b.key)); setRobots('index, follow'); }
       else { setCanon(location.origin + HUB); setRobots('noindex, follow'); }
