@@ -52,7 +52,7 @@
   function isStock(u) { try { return STOCK.test(new URL(u).hostname); } catch (e) { return false; } }
   function thumb(src, w) {
     if (!src || !/^https?:/.test(src)) return src;
-    if (/supabase\.co\/storage|speedometer10\.co\.il\/car-media\//.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=' + w + '&output=webp&q=84';
+    if (/supabase\.co\/storage|speedometer10\.co\.il\/car-media\//.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=' + w + '&output=webp&q=90';
     return src;
   }
   const PT = { ev: 'חשמלי', erev: 'מאריך טווח', phev: 'פלאג-אין', hev: 'היברידי', mhev: 'היברידי קל', petrol: 'בנזין', diesel: 'דיזל' };
@@ -166,7 +166,7 @@
   const LINE_CAR = '<svg class="cx-line-car" viewBox="0 0 400 140" aria-hidden="true"><path d="M22 104h28M126 104h150M352 104h28"/><path d="M50 104c-12 0-20-6-20-15v-11c0-8 5-13 13-15l52-10 44-27c9-6 19-9 30-9h88c12 0 23 5 31 12l30 26 42 7c12 2 20 11 20 23v6c0 8-6 13-14 13h-16"/><path d="M126 104a38 38 0 0 0-76 0M352 104a38 38 0 0 0-76 0"/><circle cx="88" cy="104" r="27"/><circle cx="88" cy="104" r="15" class="soft"/><circle cx="314" cy="104" r="27"/><circle cx="314" cy="104" r="15" class="soft"/><path d="M141 51l28-17c7-4 14-6 22-6h22v23z" class="soft"/><path d="M224 28h40c9 0 17 3 23 9l15 14h-78z" class="soft"/><path d="M219 28v58M150 58h196" class="soft"/><path d="M12 132h376" class="dim"/></svg>';
   function frame(img, alt, eager) {
     if (!img) return '<div class="cp-frame is-line">' + LINE_CAR + '<span class="cp-note">תמונה רשמית תעלה בקרוב</span></div>';
-    return '<div class="cp-frame ' + (img.cut ? 'is-cut' : 'is-photo') + '"><img src="' + esc(thumb(img.src, 1600)) + '"' + (img.cut ? ' data-cut="' + esc(img.src) + '"' : '') + ' alt="' + esc(alt) + '" width="1200" height="' + (img.cut ? 520 : 750) + '"' + (eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async"></div>';
+    return '<div class="cp-frame ' + (img.cut ? 'is-cut' : 'is-photo') + '"><img src="' + esc(thumb(img.src, 1600)) + '"' + (img.cut ? ' data-cut="' + esc(img.src) + '" crossorigin="anonymous"' : '') + ' alt="' + esc(alt) + '" width="1200" height="' + (img.cut ? 520 : 750) + '"' + (eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async"></div>';
   }
   const photosOf = c => images(c).filter(im => !im.cut);
   /* ── רכב ללא רקע על "הבמה": הצמיגים חייבים לשבת על הצל, גם כשבתחתית הקובץ יש שוליים שקופים או צל חלש
@@ -185,7 +185,8 @@
       try {
         const w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
-        const d = x.getImageData(0, 0, w, h).data, need = Math.max(3, Math.round(w * 0.02));
+        const d = x.getImageData(0, 0, w, h).data; if (window.SPCars && SPCars.stripShadow) SPCars.stripShadow(d, w, h);
+        const need = Math.max(3, Math.round(w * 0.02));
         for (let y = h - 1; y >= 0; y--) {
           let n = 0; for (let k = 0; k < w; k++) if (d[(y * w + k) * 4 + 3] > 200 && ++n >= need) break;
           if (n >= need) { f = (h - 1 - y) / h; break; }
@@ -200,6 +201,7 @@
     if (!scope || !scope.querySelectorAll) return;
     Array.from(scope.querySelectorAll('.cp-frame.is-cut img[data-cut]')).forEach(img => {
       if (img._fit) return; img._fit = true;
+      if (window.SPCars && SPCars.cleanCut) SPCars.cleanCut(img); /* בלי צל צרוב: הצל של הבמה אחיד לכולם */
       measureCut(img.getAttribute('data-cut'), f => { if (f > 0.002) img.style.setProperty('--cb', f.toFixed(4)); });
     });
   }
