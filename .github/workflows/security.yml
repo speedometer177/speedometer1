@@ -71,7 +71,7 @@ jobs:
           mkdir _site
           rsync -a ./ _site/ \
             --exclude .git --exclude .github --exclude _site \
-            --exclude scripts --exclude security --exclude node_modules \
+            --exclude scripts --exclude security --exclude supabase --exclude node_modules \
             --exclude package.json --exclude package-lock.json
           echo "files: $(find _site -type f | wc -l), size: $(du -sh _site | cut -f1)"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
