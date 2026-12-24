@@ -346,7 +346,7 @@
   <url><loc>https://speedometer10.co.il/cars/hyundai/</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://speedometer10.co.il/cars/chery/</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://speedometer10.co.il/cars/toyota/</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://speedometer10.co.il/cars/kia/</loc><lastmod>2026-12-06</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://speedometer10.co.il/cars/kia/</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://speedometer10.co.il/cars/mitsubishi/</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://speedometer10.co.il/cars/byd/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://speedometer10.co.il/cars/mg/</loc><lastmod>2026-12-07</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
@@ -400,7 +400,7 @@
   <url><loc>https://speedometer10.co.il/compare/byd-seal-u-vs-mazda-cx-6e/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/byd-seal-u-vs-xpeng-l03/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/byd-seal-u-vs-skoda-new-enyaq/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/byd-seal-u-vs-kia-ev5/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/byd-seal-u-vs-kia-ev5/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-lepas-l8-phev-vs-mg-hs-hybrid/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-lepas-l6-phev-vs-mg-hs-hybrid/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/mazda-cx5-vs-mg-hs-hybrid/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -408,7 +408,7 @@
   <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-vs-mg-hs-hybrid/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/mazda-cx-6e-vs-xpeng-g6/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/skoda-new-enyaq-vs-xpeng-g6/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-xpeng-g6/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-xpeng-g6/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-lepas-l8-phev-vs-xpeng-g6/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-lepas-l6-phev-vs-mazda-cx5/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/kia-sportage-hybrid-vs-mazda-cx5/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -448,15 +448,15 @@
   <url><loc>https://speedometer10.co.il/compare/byd-atto3-vs-jaecoo-5-hybrid/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/byd-atto3-vs-jaecoo-j7/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/byd-atto3-vs-toyota-corolla-cross/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-skoda-new-enyaq/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-xpeng-l03/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-skoda-elroq/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-skoda-enyaq-coupe/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-skoda-new-enyaq/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-xpeng-l03/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-skoda-elroq/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-skoda-enyaq-coupe/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-lepas-l6-phev-vs-subaru-crosstrek/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-lepas-l6-phev-vs-jaecoo-j7/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/mazda-cx-6e-vs-xpeng-l03/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/mazda-cx-6e-vs-skoda-new-enyaq/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-mazda-cx-6e/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-mazda-cx-6e/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/ds-n7-vs-mercedes-benz-glc-electric/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/skoda-elroq-vs-xpeng-l03/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/skoda-elroq-vs-subaru-crosstrek/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -524,13 +524,13 @@
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-8-pro-phev-vs-gwm-ora-h7/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-8-pro-phev-vs-hyundai-tucson-hybrid/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-8-pro-phev-vs-jaecoo-j7/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/chery-tiggo-8-pro-phev-vs-kia-ev5/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/chery-tiggo-8-pro-phev-vs-kia-ev5/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-8-pro-phev-vs-skoda-elroq/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-8-pro-phev-vs-skoda-new-enyaq/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-8-pro-phev-vs-volkswagen-tiguan/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-9-pro-phev-vs-cupra-formentor/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-9-pro-phev-vs-icaur-v27-reev/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/chery-tiggo-9-pro-phev-vs-kia-ev5/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/chery-tiggo-9-pro-phev-vs-kia-ev5/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-9-pro-phev-vs-skoda-enyaq-coupe/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-9-pro-phev-vs-skoda-new-enyaq/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/chery-tiggo-9-pro-phev-vs-toyota-rav4-hybrid/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -551,7 +551,7 @@
   <url><loc>https://speedometer10.co.il/compare/cupra-formentor-vs-ds-n7/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/cupra-formentor-vs-hyundai-tucson-hybrid/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/cupra-formentor-vs-icaur-v27-reev/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/cupra-formentor-vs-kia-ev5/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/cupra-formentor-vs-kia-ev5/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/cupra-formentor-vs-skoda-enyaq-coupe/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/cupra-formentor-vs-skoda-new-enyaq/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/cupra-formentor-vs-subaru-crosstrek/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -569,7 +569,7 @@
   <url><loc>https://speedometer10.co.il/compare/ds-n7-vs-toyota-rav4-hybrid/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/gwm-ora-h7-vs-hyundai-tucson-hybrid/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/gwm-ora-h7-vs-jaecoo-j7/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/gwm-ora-h7-vs-kia-ev5/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/gwm-ora-h7-vs-kia-ev5/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/gwm-ora-h7-vs-mitsubishi-outlander/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/gwm-ora-h7-vs-skoda-new-enyaq/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/gwm-ora-h7-vs-volkswagen-tiguan/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -578,9 +578,9 @@
   <url><loc>https://speedometer10.co.il/compare/hyundai-kona-vs-subaru-crosstrek/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/hyundai-kona-vs-xpeng-g6/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/hyundai-kona-vs-xpeng-l03/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/hyundai-tucson-hybrid-vs-kia-ev5/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/hyundai-tucson-hybrid-vs-kia-ev5/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/hyundai-tucson-hybrid-vs-skoda-elroq/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/icaur-v27-reev-vs-kia-ev5/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/icaur-v27-reev-vs-kia-ev5/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/icaur-v27-reev-vs-skoda-enyaq-coupe/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/icaur-v27-reev-vs-skoda-new-enyaq/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/icaur-v27-reev-vs-toyota-rav4-hybrid/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -588,16 +588,16 @@
   <url><loc>https://speedometer10.co.il/compare/jaecoo-5-hybrid-vs-mazda-cx5/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-5-hybrid-vs-mg-hs-hybrid/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-5-hybrid-vs-seat-arona/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-vs-kia-ev5/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-vs-kia-ev5/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-vs-skoda-elroq/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-vs-mitsubishi-outlander/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-vs-skoda-new-enyaq/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-vs-volkswagen-tiguan/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-vs-toyota-yaris-cross/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/jaecoo-j7-vs-xpeng-l03/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-mitsubishi-outlander/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-toyota-rav4-hybrid/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-volkswagen-tiguan/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-mitsubishi-outlander/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-toyota-rav4-hybrid/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://speedometer10.co.il/compare/kia-ev5-vs-volkswagen-tiguan/</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/kia-niro-hybrid-vs-kia-sportage-hybrid/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/kia-niro-hybrid-vs-skoda-elroq/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://speedometer10.co.il/compare/kia-niro-hybrid-vs-mazda-cx-6e/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -659,7 +659,7 @@
   <url><loc>https://speedometer10.co.il/car/baic-b30/</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/car-photos/photos/1795559850926-ixxi8w.webp</image:loc></image:image></url>
   <url><loc>https://speedometer10.co.il/car/chevrolet-traverse/</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>https://speedometer10.co.il/car-media/chevrolet/chevrolet-traverse-02.webp</image:loc></image:image></url>
   <url><loc>https://speedometer10.co.il/car/byd-atto3/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/car-photos/photos/1797117940470-fzh4wf.webp</image:loc></image:image></url>
-  <url><loc>https://speedometer10.co.il/car/kia-ev5/</loc><lastmod>2026-11-17</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/car-photos/photos/1794085705103-0c0tds.webp</image:loc></image:image></url>
+  <url><loc>https://speedometer10.co.il/car/kia-ev5/</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/car-photos/photos/1794085705103-0c0tds.webp</image:loc></image:image></url>
   <url><loc>https://speedometer10.co.il/car/chery-lepas-l6-phev/</loc><lastmod>2026-12-07</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/car-photos/photos/1796652371060-ubjau3.webp</image:loc></image:image></url>
   <url><loc>https://speedometer10.co.il/car/mazda-cx-6e/</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/car-photos/photos/1795889312604-2j1cbc.webp</image:loc></image:image></url>
   <url><loc>https://speedometer10.co.il/car/mercedes-benz-glc-electric/</loc><lastmod>2026-12-08</lastmod><changefreq>weekly</changefreq><priority>0.9</priority><image:image><image:loc>https://kaykrrnmykqrfhawgtqt.supabase.co/storage/v1/object/public/car-photos/photos/1794782337553-n23mm2.webp</image:loc></image:image></url>
