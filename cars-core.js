@@ -744,12 +744,15 @@
     };
     if (!strip) { tidy(); return changed; }
     /* צמיגים: מתחת לקו הצל נשאר רק מה שבתוך עיגול הצמיג */
-    const up = Math.max(0, Math.min(...tops.slice(0, Math.max(1, tops.length >> 3)), ys) - 2);
     for (let x = x0; x <= x1; x++) {
       if (isS[x]) continue;
       let e = x; while (e + 1 <= x1 && !isS[e + 1]) e++;
       if (e - x > W * 0.03) {
         const lo = Math.max(0, x - Math.round(W * 0.05)), hi = Math.min(w - 1, e + Math.round(W * 0.05));
+        /* גובה הצל ליד הגלגל הזה (רכב שמצולם בהטיה קלה: הגובה שונה בין הקדמי לאחורי) */
+        const near = []; for (let q = Math.max(0, x - Math.round(W * 0.09)); q <= Math.min(w - 1, e + Math.round(W * 0.09)); q++) if (isS[q] && top[q] >= 0) near.push(top[q]);
+        near.sort((m, n) => m - n);
+        const up = Math.max(0, (near.length ? near[near.length >> 3] : ys) - 2);
         /* רוחב הצמיג מעל הצל: רצף מהמרכז, כולל מרווחי חישורים קטנים */
         const mid = (x + e) >> 1, gap = Math.max(2, Math.round(W * 0.02)); let a = -1, b = -1;
         for (let q = mid, m = 0; q >= lo && m <= gap; q--) { if (A(q, up) > 140) { a = q; m = 0; if (b < 0) b = q; } else m++; }
@@ -758,7 +761,7 @@
         const c = b - a, s = bot - up;
         if (a >= 0 && c > W * 0.03 && c < W * 0.26 && s > 1) {
           let R = (c * c / 4 + s * s) / (2 * s), cy = bot - R, cx = (a + b) / 2;
-          if (R > H * 0.29 || R < H * 0.15) { R = H * 0.23; cy = bot - R; cx = mid; }
+          if (R > H * 0.29 || R < H * 0.15 || Math.abs(cx - mid) > W * 0.03) { R = H * 0.23; cy = bot - R; cx = mid; }
           for (let q = lo; q <= hi; q++) for (let y = up; y < h; y++) {
             const k = Math.hypot(q - cx, y - cy) - R;
             if (k > 0.5) clear(q, y); else if (k > -0.5) { const i = (y * w + q) * 4 + 3; d[i] = Math.round(d[i] * (0.5 - k)); }
