@@ -1,0 +1,1 @@
+window.SP_HQ={};

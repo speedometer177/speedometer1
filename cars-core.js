@@ -216,8 +216,16 @@
   }
   /* wsrv.nl — אותו פרוקסי שהאתר כבר משתמש בו — להקטנה ו-WebP. תמונה שקופה נשמרת שקופה. */
   /* trim — חותך את השוליים השקופים סביב רכב חתוך, כדי שכל הרכבים ימלאו את הכרטיס באותו גודל */
+  /* גרסה חדה (25.12.2026): scripts/enhance-cutouts.py משפר כל תמונה ללא רקע ורושם אותה ב-car-media/hq/index.js.
+     אם אין גרסה חדה, נשארת התמונה המקורית. */
+  function hq(src) {
+    const list = typeof SP_HQ !== 'undefined' && SP_HQ;
+    const m = list && /(?:supabase\.co\/storage\/v1\/object\/public\/car-photos|speedometer10\.co\.il\/car-media)\/(?:[^?]*\/)?([\w-]+)\.\w+(?:\?|$)/.exec(src);
+    return m && Object.prototype.hasOwnProperty.call(list, m[1]) ? 'https://speedometer10.co.il/car-media/hq/' + m[1] + '.webp' : src;
+  }
   function thumb(src, w, trim) {
     if (!src || !/^https?:/.test(src)) return src;
+    src = hq(src);
     if (/supabase\.co\/storage|speedometer10\.co\.il\/car-media\//.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + (trim ? '&trim=10' : '') + '&w=' + w + '&output=webp&q=90';
     return src;
   }

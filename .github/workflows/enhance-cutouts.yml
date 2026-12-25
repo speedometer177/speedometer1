@@ -1,0 +1,59 @@
+name: Enhance car cutouts
+
+# 25.12.2026: כל תמונה "ללא רקע" במאגר הרכבים מקבלת גרסה חדה, אוטומטית.
+# רץ כשמוסיפים או מעדכנים רכב (אותו אות שבונה את האתר), וגם פעם ב-6 שעות כגיבוי.
+# אם אין תמונה חדשה, הריצה מסתיימת תוך שניות. התמונות המקוריות לא משתנות.
+
+on:
+  repository_dispatch:
+    types: [article-changed]
+  schedule:
+    - cron: '40 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: enhance-cutouts
+  cancel-in-progress: false
+
+jobs:
+  enhance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+      - name: Check for new images
+        id: check
+        run: |
+          N=$(python3 scripts/enhance-cutouts.py --pending)
+          echo "pending=$N" | tee -a "$GITHUB_OUTPUT"
+      - name: Enhance
+        if: steps.check.outputs.pending != '0'
+        env:
+          BUDGET_MIN: '150'
+        run: |
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q numpy==2.2.6 pillow==11.3.0
+          /tmp/v/bin/pip install -q torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          /tmp/v/bin/python scripts/enhance-cutouts.py
+      - name: Commit and rebuild
+        if: steps.check.outputs.pending != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add car-media/hq
+          if git diff --cached --quiet; then echo "אין שינוי"; exit 0; fi
+          git commit -qm "🖼️ אוטומציה: תמונות רכב חדות [skip ci]"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main && git push origin HEAD:main && break
+            [ "$i" = 5 ] && exit 1
+            sleep $((i * 4))
+          done
+          gh workflow run "Generate Static Article Pages" --ref main

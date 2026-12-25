@@ -1893,6 +1893,8 @@ const CAR_TEMPLATE_PATH = path.join(SITE_DIR, 'car.html');
 let spCarPage = null;
 try {
   const sandbox = { module: { exports: {} }, URL };
+  /* רשימת התמונות החדות, כדי שהעמוד הסטטי יטען מיד את אותה תמונה שהדפדפן יציג */
+  try { sandbox.SP_HQ = JSON.parse(readFileSync(new URL('../car-media/hq/index.js', import.meta.url), 'utf-8').match(/SP_HQ=(\{.*?\});/)[1]); } catch (e) { sandbox.SP_HQ = {}; }
   vm.runInNewContext(readFileSync(new URL('../car-page.js', import.meta.url), 'utf-8'), sandbox, { filename: 'car-page.js' });
   const api = sandbox.module.exports;
   if (api && typeof api.render === 'function') spCarPage = api;

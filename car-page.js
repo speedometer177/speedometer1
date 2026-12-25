@@ -50,8 +50,16 @@
   }
   const STOCK = /(^|\.)(unsplash\.com|pexels\.com|pixabay\.com)$/;
   function isStock(u) { try { return STOCK.test(new URL(u).hostname); } catch (e) { return false; } }
+  /* גרסה חדה (25.12.2026): scripts/enhance-cutouts.py משפר כל תמונה ללא רקע ורושם אותה ב-car-media/hq/index.js.
+     אם אין גרסה חדה, נשארת התמונה המקורית. */
+  function hq(src) {
+    const list = typeof SP_HQ !== 'undefined' && SP_HQ;
+    const m = list && /(?:supabase\.co\/storage\/v1\/object\/public\/car-photos|speedometer10\.co\.il\/car-media)\/(?:[^?]*\/)?([\w-]+)\.\w+(?:\?|$)/.exec(src);
+    return m && Object.prototype.hasOwnProperty.call(list, m[1]) ? 'https://speedometer10.co.il/car-media/hq/' + m[1] + '.webp' : src;
+  }
   function thumb(src, w) {
     if (!src || !/^https?:/.test(src)) return src;
+    src = hq(src);
     if (/supabase\.co\/storage|speedometer10\.co\.il\/car-media\//.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=' + w + '&output=webp&q=90';
     return src;
   }
