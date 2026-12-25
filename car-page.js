@@ -185,7 +185,7 @@
       try {
         const w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
-        const d = x.getImageData(0, 0, w, h).data; if (window.SPCars && SPCars.stripShadow) SPCars.stripShadow(d, w, h);
+        const d = x.getImageData(0, 0, w, h).data;
         const need = Math.max(3, Math.round(w * 0.02));
         for (let y = h - 1; y >= 0; y--) {
           let n = 0; for (let k = 0; k < w; k++) if (d[(y * w + k) * 4 + 3] > 200 && ++n >= need) break;
@@ -201,7 +201,6 @@
     if (!scope || !scope.querySelectorAll) return;
     Array.from(scope.querySelectorAll('.cp-frame.is-cut img[data-cut]')).forEach(img => {
       if (img._fit) return; img._fit = true;
-      if (window.SPCars && SPCars.cleanCut) SPCars.cleanCut(img); /* בלי צל צרוב: הצל של הבמה אחיד לכולם */
       measureCut(img.getAttribute('data-cut'), f => { if (f > 0.002) img.style.setProperty('--cb', f.toFixed(4)); });
     });
   }

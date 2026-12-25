@@ -688,128 +688,13 @@
     img.style.scale = k.toFixed(4);
     img.style.translate = (dx * k).toFixed(1) + 'px ' + (dy * k).toFixed(1) + 'px';
   }
-  /* ── צל אחיד (24.12.2026) ──
-     חלק מהקבצים מגיעים עם צל צרוב (פס שחור או צל רך) וחלק בלי. מוחקים כל צל צרוב, והאתר מצייר לכולם אותו צל ב-CSS.
-     עובד גם על כל תמונה שתועלה בעתיד. אם משהו נכשל, התמונה המקורית נשארת. */
-  function stripShadow(d, w, h) {
-    /* גבולות הרכב */
-    let x0 = w, x1 = -1, y0 = h, y1 = -1;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 140) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const W = x1 - x0 + 1, H = y1 - y0 + 1;
-    if (W < 40 || H < 20) return false;
-    /* חורים סגורים וצרים (חישוקים שקופים) נחשבים לחלק מהגלגל, אחרת תחתית הצמיג נראית כמו צל. הרווח שמתחת לרכב רחב בהרבה */
-    const fill = new Uint8Array(w * h), done = new Uint8Array(w * h);
-    for (let y = y0 + (H >> 1); y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const p0 = y * w + x; if (done[p0] || d[p0 * 4 + 3] >= 140) continue;
-      const q = [p0]; done[p0] = 1; let a = x, b = x, open = false;
-      for (let i = 0; i < q.length; i++) {
-        const p = q[i], px = p % w, py = (p / w) | 0; if (px < a) a = px; if (px > b) b = px;
-        if (px <= x0 || px >= x1 || py <= y0 || py >= y1) { open = true; }
-        const add = n => { if (!done[n] && d[n * 4 + 3] < 140) { done[n] = 1; q.push(n); } };
-        if (px > 0) add(p - 1); if (px < w - 1) add(p + 1); if (py > 0) add(p - w); if (py < h - 1) add(p + w);
-      }
-      if (!open && b - a < W * 0.2) for (const p of q) fill[p] = 1;
-    }
-    const A = (x, y) => fill[y * w + x] ? 255 : d[(y * w + x) * 4 + 3], L = (x, y) => { const i = (y * w + x) * 4; return Math.max(d[i], d[i + 1], d[i + 2]); };
-    const zone = y1 - Math.round(H * 0.2), soft = y1 - Math.round(H * 0.55), thin = Math.max(2, Math.round(H * 0.1));
-    /* עמודה עמודה מלמטה: צל רך (שקוף חלקית) נמחק עד המרכב; פס כהה ודק שמעליו אוויר = צל על הרצפה */
-    const top = new Int32Array(w).fill(-1), base = new Int32Array(w).fill(-1);
-    let changed = false;
-    for (let x = 0; x < w; x++) {
-      let y = h - 1;
-      while (y > soft && A(x, y) < 215) y--;
-      base[x] = y;                                   /* הפיקסל האטום הראשון מלמטה */
-      if (y <= zone || L(x, y) > 95) continue;
-      let t = y; while (t > zone && A(x, t) >= 140 && L(x, t) <= 95) t--;
-      if (t > zone && A(x, t) < 140 && y - t <= thin) top[x] = t;
-    }
-    /* החלטת רוב מול השכנים: מרווח בין חישורים לא מוחק צמיג, ומגן בוץ דק לא משאיר קו */
-    const r = Math.max(2, Math.round(W * 0.012)), isS = new Uint8Array(w);
-    for (let x = 0; x < w; x++) { let n = 0, c = 0; for (let k = -r; k <= r; k++) { const q = x + k; if (q < 0 || q >= w || base[q] <= zone) continue; c++; if (top[q] >= 0) n++; } isS[x] = c && n * 2 > c ? 1 : 0; }
-    const tops = []; for (let x = 0; x < w; x++) if (isS[x] && top[x] >= 0) tops.push(top[x]);
-    const strip = tops.length > W * 0.12;            /* יש פס צל אמיתי מתחת לרכב */
-    const ys = strip ? tops.sort((a, b) => a - b)[tops.length >> 1] : -1;
-    const clear = (x, y) => { const i = (y * w + x) * 4 + 3; if (d[i]) { if (d[i] > 12) changed = true; d[i] = 0; } };
-    for (let x = 0; x < w; x++) {
-      for (let y = h - 1; y > base[x]; y--) {        /* צל רך. קצה הרכב (2 פיקסלים) נשאר חלק */
-        if (y - base[x] <= 2 && A(x, y) > 60 && !strip) continue; clear(x, y);
-      }
-      if (strip && isS[x]) { const t = top[x] >= 0 ? top[x] : ys - 1; for (let y = h - 1; y > t; y--) clear(x, y); for (let y = t; y > t - Math.round(H * 0.06) && y > 0 && A(x, y) < 140; y--) clear(x, y); }
-    }
-    const tidy = () => {   /* שאריות מנותקות בתחתית */
-      const seen = new Uint8Array(w * h), st = [], push = p => { if (!seen[p] && d[p * 4 + 3] > 40) { seen[p] = 1; st.push(p); } };
-      for (let x = x0; x <= x1; x++) push((y0 + (H >> 1)) * w + x);
-      while (st.length) { const p = st.pop(), x = p % w; if (x) push(p - 1); if (x < w - 1) push(p + 1); if (p >= w) push(p - w); if (p < w * (h - 1)) push(p + w); }
-      for (let y = y1 - Math.round(H * 0.25); y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x; if (!seen[p] && d[p * 4 + 3] > 40) { d[p * 4 + 3] = 0; changed = true; } }
-    };
-    if (!strip) { tidy(); return changed; }
-    /* צמיגים: מתחת לקו הצל נשאר רק מה שבתוך עיגול הצמיג */
-    for (let x = x0; x <= x1; x++) {
-      if (isS[x]) continue;
-      let e = x; while (e + 1 <= x1 && !isS[e + 1]) e++;
-      if (e - x > W * 0.03) {
-        const lo = Math.max(0, x - Math.round(W * 0.05)), hi = Math.min(w - 1, e + Math.round(W * 0.05));
-        /* גובה הצל ליד הגלגל הזה (רכב שמצולם בהטיה קלה: הגובה שונה בין הקדמי לאחורי) */
-        const near = []; for (let q = Math.max(0, x - Math.round(W * 0.09)); q <= Math.min(w - 1, e + Math.round(W * 0.09)); q++) if (isS[q] && top[q] >= 0) near.push(top[q]);
-        near.sort((m, n) => m - n);
-        const up = Math.max(0, (near.length ? near[near.length >> 3] : ys) - 2);
-        /* רוחב הצמיג מעל הצל: רצף מהמרכז, כולל מרווחי חישורים קטנים */
-        const mid = (x + e) >> 1, gap = Math.max(2, Math.round(W * 0.02)); let a = -1, b = -1;
-        for (let q = mid, m = 0; q >= lo && m <= gap; q--) { if (A(q, up) > 140) { a = q; m = 0; if (b < 0) b = q; } else m++; }
-        for (let q = mid, m = 0; q <= hi && m <= gap; q++) { if (A(q, up) > 140) { b = q; m = 0; if (a < 0) a = q; } else m++; }
-        let bot = up; for (let q = x; q <= e; q++) for (let y = h - 1; y > bot; y--) if (A(q, y) > 200) { bot = y; break; }
-        const c = b - a, s = bot - up;
-        if (a >= 0 && c > W * 0.03 && c < W * 0.26 && s > 1) {
-          let R = (c * c / 4 + s * s) / (2 * s), cy = bot - R, cx = (a + b) / 2;
-          if (R > H * 0.29 || R < H * 0.15 || Math.abs(cx - mid) > W * 0.03) { R = H * 0.23; cy = bot - R; cx = mid; }
-          for (let q = lo; q <= hi; q++) for (let y = up; y < h; y++) {
-            const k = Math.hypot(q - cx, y - cy) - R;
-            if (k > 0.5) clear(q, y); else if (k > -0.5) { const i = (y * w + q) * 4 + 3; d[i] = Math.round(d[i] * (0.5 - k)); }
-          }
-        }
-      }
-      x = e;
-    }
-    tidy(); return true;
-  }
-  const CLEAN = new Map();
-  function cleanSrc(img) {
-    const key = img.currentSrc || img.src;
-    if (/^blob:/.test(key)) return Promise.resolve(key);
-    if (CLEAN.has(key)) return CLEAN.get(key);
-    const p = new Promise(res => {
-      try {
-        const w = img.naturalWidth, h = img.naturalHeight;
-        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-        const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
-        const im = x.getImageData(0, 0, w, h);
-        if (!stripShadow(im.data, w, h)) { res(key); return; }
-        x.putImageData(im, 0, 0);
-        cv.toBlob(b => res(b ? URL.createObjectURL(b) : key), 'image/webp', 0.95);
-      } catch (e) { res(key); }
-    });
-    CLEAN.set(key, p);
-    return p;
-  }
-  /* מנקה את התמונה במקום, ואז קוראת ל-done. עד אז התמונה מוסתרת, כדי שהצל הישן לא יהבהב (לכל היותר שנייה וחצי) */
-  function cleanCut(img, done) {
-    const run = () => {
-      const key = img.currentSrc || img.src; let over = false;
-      const end = () => { if (over) return; over = true; clearTimeout(t); img.style.visibility = ''; if (done) done(); };
-      const t = setTimeout(end, 1500);
-      img.style.visibility = 'hidden';
-      cleanSrc(img).then(u => {
-        if (u === key || (img.currentSrc || img.src) !== key) { end(); return; }
-        img.addEventListener('load', end, { once: true }); img.addEventListener('error', end, { once: true });
-        img.loading = 'eager'; img.src = u;   /* בלי זה תמונה מחוץ למסך הייתה מחכה, והצל היה מופיע לבד */
-      });
-    };
-    if (img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, { once: true });
-  }
+  /* צל אחיד (25.12.2026): האתר מצייר לכל רכב אותו צל ב-CSS. התמונה עצמה לא משתנה בדפדפן:
+     מחיקת צל אוטומטית כובתה כי פגעה בצמיגים בחלק מהדגמים. */
   function fitCutout(img) {
     if (img.__cf) { if (img.complete && img.naturalWidth) applyFit(img); return; }
     img.__cf = 1;
-    cleanCut(img, () => applyFit(img));
+    const go = () => applyFit(img);
+    if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
   }
   function fitAll(root) { (root || document).querySelectorAll('img[data-cutout]').forEach(fitCutout); }
   if (typeof document !== 'undefined') {
@@ -825,7 +710,7 @@
   }
 
   window.SPCars = {
-    BRAND_ORDER, BRAND_LOGOS, brandMark, visual, lineCar, ghostName, isHeb, load, normalize, brandInfo, brandKey, BRANDS, PT, derivePowertrain, pickImage, cleanCut, stripShadow, thumb, placeholder, card, skeleton, mix,
+    BRAND_ORDER, BRAND_LOGOS, brandMark, visual, lineCar, ghostName, isHeb, load, normalize, brandInfo, brandKey, BRANDS, PT, derivePowertrain, pickImage, thumb, placeholder, card, skeleton, mix,
     fmtPrice, fmtNum, num, esc, Compare, Fav, setCars, openCompare, closeCompare, toast, isStock, renderTray
   };
 })();
