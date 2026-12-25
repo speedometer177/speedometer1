@@ -124,6 +124,7 @@
   </div>
 </footer>
 
+<script src="/car-media/hq/index.js"></script>
 <script>(function(){var y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear();var m=document.getElementById('hdr-menu');if(m)m.addEventListener('click',function(){var o=document.getElementById('cx-nav').classList.toggle('open');this.setAttribute('aria-expanded',o);});document.addEventListener('click',function(e){if(e.target.closest('[data-open-compare]')){e.preventDefault();location.href='/cars-list.html';}});window.addEventListener('scroll',function(){document.getElementById('hdr').classList.toggle('is-scrolled',scrollY>8);},{passive:true});var g=document.getElementById('rt-grid');if(!g)return;var pt='',sort='score';function apply(){var cs=[].slice.call(g.children);cs.sort(function(a,b){return sort==='new'?b.dataset.id-a.dataset.id:(b.dataset.score-a.dataset.score)||(b.dataset.id-a.dataset.id);});cs.forEach(function(c){g.appendChild(c);c.hidden=!!pt&&c.dataset.pt!==pt;});}document.querySelectorAll('.rt-chip').forEach(function(b){b.addEventListener('click',function(){pt=b.dataset.pt;document.querySelectorAll('.rt-chip').forEach(function(x){x.setAttribute('aria-pressed',x===b);});apply();});});var s=document.querySelector('.rt-sort');if(s)s.addEventListener('change',function(){sort=s.value;apply();});})();</script>
 </body>
 </html>
