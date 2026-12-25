@@ -697,7 +697,20 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 140) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const W = x1 - x0 + 1, H = y1 - y0 + 1;
     if (W < 40 || H < 20) return false;
-    const A = (x, y) => d[(y * w + x) * 4 + 3], L = (x, y) => { const i = (y * w + x) * 4; return Math.max(d[i], d[i + 1], d[i + 2]); };
+    /* חורים סגורים וצרים (חישוקים שקופים) נחשבים לחלק מהגלגל, אחרת תחתית הצמיג נראית כמו צל. הרווח שמתחת לרכב רחב בהרבה */
+    const fill = new Uint8Array(w * h), done = new Uint8Array(w * h);
+    for (let y = y0 + (H >> 1); y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const p0 = y * w + x; if (done[p0] || d[p0 * 4 + 3] >= 140) continue;
+      const q = [p0]; done[p0] = 1; let a = x, b = x, open = false;
+      for (let i = 0; i < q.length; i++) {
+        const p = q[i], px = p % w, py = (p / w) | 0; if (px < a) a = px; if (px > b) b = px;
+        if (px <= x0 || px >= x1 || py <= y0 || py >= y1) { open = true; }
+        const add = n => { if (!done[n] && d[n * 4 + 3] < 140) { done[n] = 1; q.push(n); } };
+        if (px > 0) add(p - 1); if (px < w - 1) add(p + 1); if (py > 0) add(p - w); if (py < h - 1) add(p + w);
+      }
+      if (!open && b - a < W * 0.2) for (const p of q) fill[p] = 1;
+    }
+    const A = (x, y) => fill[y * w + x] ? 255 : d[(y * w + x) * 4 + 3], L = (x, y) => { const i = (y * w + x) * 4; return Math.max(d[i], d[i + 1], d[i + 2]); };
     const zone = y1 - Math.round(H * 0.2), soft = y1 - Math.round(H * 0.55), thin = Math.max(2, Math.round(H * 0.1));
     /* עמודה עמודה מלמטה: צל רך (שקוף חלקית) נמחק עד המרכב; פס כהה ודק שמעליו אוויר = צל על הרצפה */
     const top = new Int32Array(w).fill(-1), base = new Int32Array(w).fill(-1);
