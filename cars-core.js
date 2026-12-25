@@ -785,7 +785,7 @@
       cleanSrc(img).then(u => {
         if (u === key || (img.currentSrc || img.src) !== key) { end(); return; }
         img.addEventListener('load', end, { once: true }); img.addEventListener('error', end, { once: true });
-        img.src = u;
+        img.loading = 'eager'; img.src = u;   /* בלי זה תמונה מחוץ למסך הייתה מחכה, והצל היה מופיע לבד */
       });
     };
     if (img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, { once: true });
