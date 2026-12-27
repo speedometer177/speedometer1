@@ -1,1 +1,2 @@
-window.SP_HQ={};
+/* נוצר אוטומטית ע"י scripts/enhance-cutouts.py: תמונות ללא רקע שיש להן גרסה ברזולוציה גבוהה */
+window.SP_HQ={"1793909985082-yaigl3":1,"1794259740855-mmu2iz":1,"1795643981478-n25jt1":1,"1795644282157-7oj6v5":1,"1795724385169-6jrlvi":1,"1796073359977-skwmyc":1,"1796074344014-xdrwmn":1,"1796594769938-rg847v":1,"1796653353683-zr9ke4":1,"1796653917843-dxx5ni":1,"1796861710642-ayr8gl":1,"1797123853037-sa7vq8":1,"1797970777717-3esqtd":1,"ds-n4-color-blanc-albatre":1,"ds-n4-color-chrystal-pearl":1,"ds-n4-color-gris-vol-de-nuit":1,"ds-n4-color-noir-perla-nera":1,"ds-n4-color-topaz-blue":1};
