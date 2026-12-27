@@ -35,11 +35,11 @@ jobs:
       - name: Enhance
         if: steps.check.outputs.pending != '0'
         env:
-          BUDGET_MIN: '150'
+          BUDGET_MIN: '45'
         run: |
           python3 -m venv /tmp/v
-          /tmp/v/bin/pip install -q numpy==2.2.6 pillow==11.3.0
-          /tmp/v/bin/pip install -q torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          /tmp/v/bin/pip install -q numpy==2.3.5 pillow==12.0.0
+          /tmp/v/bin/pip install -q torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
           /tmp/v/bin/python scripts/enhance-cutouts.py
       - name: Commit and rebuild
         if: steps.check.outputs.pending != '0'
@@ -57,3 +57,6 @@ jobs:
             sleep $((i * 4))
           done
           gh workflow run "Generate Static Article Pages" --ref main
+          # נשארו עוד תמונות (הזמן נגמר)? ממשיכים בריצה נוספת. רק אם הריצה הזו באמת התקדמה.
+          N=$(python3 scripts/enhance-cutouts.py --pending)
+          if [ "$N" != "0" ] && [ "$N" -lt "${{ steps.check.outputs.pending }}" ]; then gh workflow run enhance-cutouts.yml --ref main; fi
