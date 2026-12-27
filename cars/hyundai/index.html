@@ -177,7 +177,7 @@
         <div class="cx-crumbs"><a href="/cars-list.html" data-route="">מאגר הרכבים</a> › <span id="r-crumb"><a href="/cars-list.html" data-route="view=brands">מותגים</a> › Hyundai</span></div>
         <h1 id="r-title"><bdi>Hyundai</bdi> · יונדאי</h1>
         <p id="r-sub">3 דגמים במאגר, עם מחיר, מפרט טכני ואבזור</p>
-<!-- BUILD:BRAND_STATIC:START --><style id="sp-bintro-css">.sp-bintro{margin:6px 0 18px;max-width:820px}.sp-bintro h2{font-size:1.15rem;font-weight:900;margin:0 0 6px}.sp-bintro p{margin:0;line-height:1.8;opacity:.9}</style><section id="sp-brand-intro" class="sp-bintro"><h2>יונדאי בישראל</h2><p>במאגר הרכבים של ספידומטר 3 דגמים של יונדאי שמשווקים בישראל כרכב חדש. המחירים מתחילים ב-₪169,990 ביונדאי אלנטרה היברידית ומגיעים עד ₪234,990 ביונדאי טוסון היברידי. היבואן בישראל: כלמוביל. כל הדגמים במאגר מסוג היברידי. הדגם הנמכר ביותר של המותג במאגר הוא יונדאי קונה היברידית, עם 13,200 יחידות ב-2025 (מקום 2 בישראל). לכל דגם יש עמוד עם מחיר, מפרט טכני ואבזור, ובתחתית העמוד 16 השוואות מול המתחרים.</p></section><style id="sp-bstat-css">.sp-bstat{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.sp-bstat a{display:block;padding:16px;border:1px solid rgba(16,38,61,.14);border-radius:16px;background:#fff;color:#10263D;text-decoration:none}.sp-bstat b{display:block;font-size:1.05rem}.sp-bstat span{display:block;opacity:.7;font-size:.88rem;margin-top:4px}</style><ul id="sp-brand-static" class="sp-bstat"><li><a href="/car/hyundai-kona/"><b>יונדאי קונה היברידית 2027</b><span>קרוסאובר קומפקטי · החל מ-₪176,990</span></a></li><li><a href="/car/hyundai-elantra-hybrid/"><b>יונדאי אלנטרה היברידית 2027</b><span>סדאן · החל מ-₪169,990</span></a></li><li><a href="/car/hyundai-tucson-hybrid/"><b>יונדאי טוסון היברידי 2025</b><span>קרוסאובר · החל מ-₪189,990</span></a></li></ul><!-- BUILD:BRAND_STATIC:END -->
+<!-- BUILD:BRAND_STATIC:START --><style id="sp-bintro-css">.sp-bintro{margin:6px 0 18px;max-width:820px}.sp-bintro h2{font-size:1.15rem;font-weight:900;margin:0 0 6px}.sp-bintro p{margin:0;line-height:1.8;opacity:.9}</style><section id="sp-brand-intro" class="sp-bintro"><h2>יונדאי בישראל</h2><p>יונדאי היא יצרנית הרכב הגדולה בדרום קוריאה, נוסדה ב-1967 ומחזיקה גם בקיה ובג&#39;נסיס. לישראל היא מיובאת מאמצע שנות התשעים על ידי כלמוביל, ומאז היא אחד המותגים המובילים בשוק, אצל לקוחות פרטיים ובציי רכב. ב-2025 נמסרו כאן יותר מ-30 אלף מכוניות שלה. ההיצע כולל דגמי בנזין, היברידיות ומכוניות חשמליות ממשפחת איוניק.</p></section><style id="sp-bstat-css">.sp-bstat{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.sp-bstat a{display:block;padding:16px;border:1px solid rgba(16,38,61,.14);border-radius:16px;background:#fff;color:#10263D;text-decoration:none}.sp-bstat b{display:block;font-size:1.05rem}.sp-bstat span{display:block;opacity:.7;font-size:.88rem;margin-top:4px}</style><ul id="sp-brand-static" class="sp-bstat"><li><a href="/car/hyundai-kona/"><b>יונדאי קונה היברידית 2027</b><span>קרוסאובר קומפקטי · החל מ-₪176,990</span></a></li><li><a href="/car/hyundai-elantra-hybrid/"><b>יונדאי אלנטרה היברידית 2027</b><span>סדאן · החל מ-₪169,990</span></a></li><li><a href="/car/hyundai-tucson-hybrid/"><b>יונדאי טוסון היברידי 2025</b><span>קרוסאובר · החל מ-₪189,990</span></a></li></ul><!-- BUILD:BRAND_STATIC:END -->
       </div>
     </div>
   </div>
@@ -315,8 +315,29 @@
     route(); if (!replace) window.scrollTo({ top: 0, behavior: 'auto' });
   }
   function isResults(q) { return !!(q.view || q.brand.length || q.q || q.pt.length || q.tag.length || q.drive.length || q.pmin || q.pmax || q.fav); }
+  /* 27.12.2026: הרקע וההשוואות נצרבים בעמוד המותג הסטטי, ונשארו על המסך גם אחרי מעבר לרשימה הכללית או למותג אחר.
+     הם מוצגים רק בעמוד המותג שלהם. במעבר פנימי למותג אחר נטען הרקע שלו מ-data/brand-backgrounds.json. */
+  const STATIC_BRAND = pathBrand();
+  let BG_REQ = null;
+  function brandExtras() {
+    const key = pathBrand(), own = !!key && key === STATIC_BRAND;
+    const intro = $('sp-brand-intro'), cmp = document.querySelector('.sp-bcmp'), st = $('sp-brand-static');
+    if (intro) intro.hidden = !own;
+    if (cmp) cmp.hidden = !own;
+    if (st && !own) st.remove();
+    let dyn = $('brand-bg'); if (dyn) dyn.remove();
+    if (!key || own) return;
+    BG_REQ = BG_REQ || fetch('/data/brand-backgrounds.json').then(r => r.ok ? r.json() : {}).catch(() => { BG_REQ = null; return {}; });
+    BG_REQ.then(all => {
+      if (pathBrand() !== key || $('brand-bg') || !Object.prototype.hasOwnProperty.call(all, key)) return;
+      const b = S.brandInfo(key), el = document.createElement('section'), h = document.createElement('h2'), t = document.createElement('p');
+      el.id = 'brand-bg'; el.className = 'sp-bintro'; h.textContent = (b.he || b.name) + ' בישראל'; t.textContent = all[key];
+      el.append(h, t); $('r-sub').after(el);
+    });
+  }
   function route() {
     const q = readQ(), res = isResults(q);
+    brandExtras();
     document.body.classList.toggle('is-results', res);
     const br = q.view === 'brands';
     $('nav-brands')[br ? 'setAttribute' : 'removeAttribute']('aria-current', 'page');
@@ -354,9 +375,9 @@
     return BRANDS_CACHE;
   }
   function mqItem(b) {
-    /* 19.11.2026: למותג בלי דגמים אין עמוד, ולכן הוא מוצג בלי קישור */
-    const tag = b.n ? '<a class="cx-mq-item" href="/cars/' + encodeURIComponent(b.key) + '/" data-brand="' + esc(b.key) + '"' : '<span class="cx-mq-item is-soon"';
-    return tag + ' title=""' + esc(b.name + (b.n ? ' · ' + b.n + ' דגמים' : ' · בקרוב')) + '"><span class="cx-mq-logo">' + S.brandMark(b.key, b.name) + '</span><span class="cx-mq-name">' + esc(S.BRAND_LOGOS[b.key] ? b.name : (b.he && b.he !== b.name ? b.he : b.name)) + '</span>' + (b.n ? '</a>' : '</span>');
+    /* 27.12.2026: גם למותג בלי דגמים יש עמוד, עם רקע על החברה */
+    const tag = '<a class="cx-mq-item" href="/cars/' + encodeURIComponent(b.key) + '/" data-brand="' + esc(b.key) + '"';
+    return tag + ' title=""' + esc(b.name + (b.n ? ' · ' + b.n + ' דגמים' : ' · בקרוב')) + '"><span class="cx-mq-logo">' + S.brandMark(b.key, b.name) + '</span><span class="cx-mq-name">' + esc(S.BRAND_LOGOS[b.key] ? b.name : (b.he && b.he !== b.name ? b.he : b.name)) + '</span></a>';
   }
   function initMarquee() {
     const track = $('mq-track'), items = allBrands().map(mqItem).join('');
@@ -475,8 +496,8 @@
     if (q.view === 'brands') {
       $('r-list').hidden = true; $('r-brands').hidden = false; mark.hidden = true;
       $('r-crumb').textContent = 'מותגים'; $('r-title').textContent = 'כל המותגים';
-      const all = allBrands(); $('r-sub').textContent = all.length + ' מותגים שנמכרים בישראל';
-      $('r-brands').innerHTML = all.map(b => (b.n ? '<a class="cx-btile" href="/cars/' + encodeURIComponent(b.key) + '/" data-brand="' + esc(b.key) + '">' : '<span class="cx-btile is-soon">') + '<span class="cx-mq-logo">' + S.brandMark(b.key, b.name) + '</span><b>' + esc(S.BRAND_LOGOS[b.key] ? b.name : (b.he && b.he !== b.name ? b.he : b.name)) + '</b><small>' + (b.n ? b.n + (b.n === 1 ? ' דגם' : ' דגמים') : 'דגמים יתווספו בקרוב') + '</small>' + (b.n ? '</a>' : '</span>')).join('');
+      const all = allBrands(); $('r-sub').textContent = all.length + ' מותגים, עם רקע על כל אחד מהם';
+      $('r-brands').innerHTML = all.map(b => '<a class="cx-btile' + (b.n ? '' : ' is-soon') + '" href="/cars/' + encodeURIComponent(b.key) + '/" data-brand="' + esc(b.key) + '">' + '<span class="cx-mq-logo">' + S.brandMark(b.key, b.name) + '</span><b>' + esc(S.BRAND_LOGOS[b.key] ? b.name : (b.he && b.he !== b.name ? b.he : b.name)) + '</b><small>' + (b.n ? b.n + (b.n === 1 ? ' דגם' : ' דגמים') : 'דגמים יתווספו בקרוב') + '</small></a>').join('');
       document.title = 'כל המותגים | מאגר הרכבים | ספידומטר';
       setCanon(location.origin + HUB);
       return;
@@ -490,10 +511,10 @@
       mark.hidden = false; mark.innerHTML = S.brandMark(b.key, b.name);
       $('r-crumb').innerHTML = '<a href="/cars-list.html?view=brands" data-route="view=brands">מותגים</a> › ' + esc(b.name);
       $('r-title').innerHTML = '<bdi>' + esc(b.name) + '</bdi>' + (b.he && b.he !== b.name ? ' · ' + esc(b.he) : '');
-      $('r-sub').textContent = 'כל הדגמים החדשים בישראל ' + (q.year && q.year !== 'all' ? q.year : NEW_FROM + '\u2011' + Math.max(NEW_FROM + 1, ...CARS.map(c => S.num(c.year) || 0)));
-      document.title = (b.he && b.he !== b.name ? b.he + ' (' + b.name + ')' : b.name) + ' — כל הדגמים בישראל, מחירים ומפרטים | ספידומטר';
+      $('r-sub').textContent = !b.n ? 'עוד אין דגמים של המותג במאגר' : 'כל הדגמים החדשים בישראל ' + (q.year && q.year !== 'all' ? q.year : NEW_FROM + '\u2011' + Math.max(NEW_FROM + 1, ...CARS.map(c => S.num(c.year) || 0)));
+      document.title = (b.he && b.he !== b.name ? b.he + ' (' + b.name + ')' : b.name) + (b.n ? ' — כל הדגמים בישראל, מחירים ומפרטים | ספידומטר' : ' בישראל: רקע על המותג | ספידומטר');
       if (b.n > 0) { setCanon(location.origin + brandUrl(b.key)); setRobots('index, follow'); }
-      else { setCanon(location.origin + HUB); setRobots('noindex, follow'); }
+      else { setCanon(location.origin + brandUrl(b.key)); setRobots('noindex, follow'); }
     } else {
       mark.hidden = true;
       const t = q.fav ? 'הרכבים ששמרתי' : q.view === 'all' ? 'כל הדגמים' : q.q ? 'תוצאות עבור "' + q.q + '"' : 'תוצאות חיפוש';
@@ -521,7 +542,7 @@
     $('r-chips').innerHTML = chips.map(c => '<button type="button" class="cx-chip" data-chip="' + c[0] + '" data-val="' + esc(c[1]) + '">' + esc(c[2]) + ' <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>').join('');
     const yv = q.year && q.year !== 'all' ? +q.year : null;
     $('r-grid').innerHTML = view.length ? view.map((c, i) => { const v = verFor(c, yv); return S.card(v ? verCard(c, v) : c, { i, yearView: yv }); }).join('') :
-      '<div class="cx-empty">' + S.lineCar() + '<h3>' + (q.fav ? 'עוד לא שמרתם רכבים' : single ? 'דגמי המותג יתווספו למאגר בקרוב' : 'לא נמצאו דגמים') + '</h3><p>' + (q.fav ? 'לחצו על הלב בכרטיס של רכב כדי לשמור אותו כאן.' : single ? 'אנחנו מוסיפים דגמים חדשים ישירות ממפרטי היבואנים.' : 'נסו להסיר אחד המסננים או לחפש מחדש.') + '</p><a class="cx-btn cx-btn--dark cx-btn--sm" href="/cars-list.html" data-route="">חזרה למאגר</a></div>';
+      '<div class="cx-empty">' + S.lineCar() + '<h3>' + (q.fav ? 'עוד לא שמרתם רכבים' : single ? 'עוד אין דגמים של המותג במאגר' : 'לא נמצאו דגמים') + '</h3><p>' + (q.fav ? 'לחצו על הלב בכרטיס של רכב כדי לשמור אותו כאן.' : single ? 'אנחנו מוסיפים דגמים חדשים ישירות ממפרטי היבואנים.' : 'נסו להסיר אחד המסננים או לחפש מחדש.') + '</p><a class="cx-btn cx-btn--dark cx-btn--sm" href="/cars-list.html" data-route="">חזרה למאגר</a></div>';
   }
 
   /* ═══ סינון ומיון — גיליון (08.11.2026) ═══ */
