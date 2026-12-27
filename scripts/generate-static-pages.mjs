@@ -1141,7 +1141,15 @@ const BRAND_STATIC_CSS = '<style id="sp-bstat-css">.sp-bstat{list-style:none;mar
    נבנית אוטומטית בכל בנייה, רק מהנתונים שבמאגר: מספר דגמים, טווח מחירים, יבואן, סוגי הנעה, הדגם הנמכר ביותר.
    נתון שחסר לא נכתב. מחוץ ל-#sp-brand-static, כי הסקריפט של המאגר מסיר את הרשימה הסטטית אחרי הטעינה. */
 const PT_HE_INTRO = { ev: 'חשמלי', bev: 'חשמלי', phev: 'פלאג-אין', hev: 'היברידי', hybrid: 'היברידי', mhev: 'היברידי מתון', erev: 'מאריך טווח', reev: 'מאריך טווח', petrol: 'בנזין', ice: 'בנזין', diesel: 'דיזל' };
+/* רקע על המותג בישראל (27.12.2026): טקסט ערוך מ-data/brand-backgrounds.json, לפי מפתח המותג.
+   מותג שעדיין אין לו רקע ערוך מקבל את הפסקה האוטומטית שלמטה. */
+const BRAND_BACKGROUNDS = (() => {
+  try { return JSON.parse(readFileSync(new URL('../data/brand-backgrounds.json', import.meta.url), 'utf-8')); }
+  catch (e) { console.warn('⚠️ data/brand-backgrounds.json לא נקרא:', e.message); return {}; }
+})();
 function brandIntro(info, cars) {
+  const bg = Object.hasOwn(BRAND_BACKGROUNDS, info.key) ? String(BRAND_BACKGROUNDS[info.key] || '').trim() : '';
+  if (bg) return `<section id="sp-brand-intro" class="sp-bintro"><h2>${esc(info.he || info.name)} בישראל</h2><p>${esc(bg)}</p></section>`;
   const live = cars.filter(c => !c.discontinued);
   if (!live.length) return '';
   const name = info.he || info.name, fmtN = n => Number(n).toLocaleString('en-US');
@@ -1177,9 +1185,10 @@ const BRAND_INTRO_CSS = '<style id="sp-bintro-css">.sp-bintro{margin:6px 0 18px;
 function hydrateBrandPage(hubHtml, g) {
   const { info, cars } = g, url = `${SITE}/cars/${encodeURIComponent(info.key)}/`;
   const heDiff = info.he && info.he !== info.name;
-  const title = `${heDiff ? `${info.he} (${info.name})` : info.name} — כל הדגמים בישראל, מחירים ומפרטים | ספידומטר`;
+  const nm = heDiff ? `${info.he} (${info.name})` : info.name, bg = cars.length ? '' : String(BRAND_BACKGROUNDS[info.key] || '');
+  const title = cars.length ? `${nm} — כל הדגמים בישראל, מחירים ומפרטים | ספידומטר` : `${nm} בישראל: רקע על המותג | ספידומטר`;
   const prices = cars.filter(c => !c.discontinued).map(c => numOf(c.price)).filter(Boolean);
-  const desc = `כל דגמי ${info.he || info.name} במאגר הרכבים של ספידומטר: ${cars.length === 1 ? 'דגם אחד' : cars.length + ' דגמים'}` +
+  const desc = !cars.length ? bg.split('. ')[0].replace(/\.?$/, '.') : `כל דגמי ${info.he || info.name} במאגר הרכבים של ספידומטר: ${cars.length === 1 ? 'דגם אחד' : cars.length + ' דגמים'}` +
     (prices.length ? `, מחיר החל מ-${formatPriceILS(Math.min(...prices))}` : '') + ', מפרט טכני ואבזור.';
   /* הנתונים המובנים של עמוד המאגר עצמו לא שייכים לעמוד המותג */
   let html = hubHtml.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/g, '')
@@ -1192,7 +1201,9 @@ function hydrateBrandPage(hubHtml, g) {
     .replace('<body class="cx">', '<body class="cx is-results">')
     .replace('<h1 id="r-title"></h1>', () => `<h1 id="r-title"><bdi>${esc(info.name)}</bdi>${heDiff ? ' · ' + esc(info.he) : ''}</h1>`)
     .replace('<span id="r-crumb"></span>', () => `<span id="r-crumb"><a href="/cars-list.html" data-route="view=brands">מותגים</a> › ${esc(info.name)}</span>`)
-    .replace('<p id="r-sub"></p>', () => `<p id="r-sub">${cars.length === 1 ? 'דגם אחד' : cars.length + ' דגמים'} במאגר, עם מחיר, מפרט טכני ואבזור</p>`);
+    .replace('<p id="r-sub"></p>', () => `<p id="r-sub">${!cars.length ? 'עוד אין דגמים של המותג במאגר' : (cars.length === 1 ? 'דגם אחד' : cars.length + ' דגמים') + ' במאגר, עם מחיר, מפרט טכני ואבזור'}</p>`);
+  /* מותג בלי דגמים: עמוד עם רקע בלבד. לא מוצע לאינדוקס עד שיהיה לו דגם ראשון במאגר, ואז זה משתנה מעצמו */
+  if (!cars.length) html = html.replace('</head>', () => '<meta name="robots" content="noindex, follow">\n</head>');
   const list = cars.map(c => `<li><a href="/car/${esc(c.slug)}/"><b>${esc(carHeName(c))} ${esc(c.year)}${c.discontinued ? ' · לא משווק כחדש' : ''}</b>` +
     `<span>${[hasText(c.category) ? esc(String(c.category)) : '', c.discontinued ? notNewTxt(c) : numOf(c.price) ? 'החל מ-' + formatPriceILS(numOf(c.price)) : ''].filter(Boolean).join(' · ')}</span></a></li>`).join('');
   const seenCmp = new Set(), brandCmps = [];
@@ -1235,14 +1246,20 @@ async function writeBrandPages(cars) {
      לכל מותג מוכר בלי דגמים נכתבת הפניה למאגר. כשמוסיפים לו דגם, הוא מקבל עמוד אמיתי במקומה באופן אוטומטי. */
   const built = new Set(groups.map(g => g.info.key));
   const known = new Set([...BRAND_BY_KEY.keys(), ...EXTRA_BRAND_KEYS]);
-  let bs = 0;
+  let bs = 0, bg = 0;
   for (const k of known) {
     if (built.has(k) || !/^[a-z0-9]+$/.test(k)) continue;
     await mkdir(path.join(BRANDS_OUT_DIR, k), { recursive: true });
+    /* 27.12.2026: למותג בלי דגמים שיש לו רקע ערוך נכתב עמוד מותג עם הרקע, במקום הפניה למאגר */
+    if (BRAND_BY_KEY.has(k) && BRAND_BACKGROUNDS[k]) {
+      const b = BRAND_BY_KEY.get(k);
+      await writeFile(path.join(BRANDS_OUT_DIR, k, 'index.html'), demoteHubHero(hydrateBrandPage(hub, { info: { key: k, name: b.name, he: b.he, alt: b.alt }, cars: [] })), 'utf-8');
+      bg++; continue;
+    }
     await writeFile(path.join(BRANDS_OUT_DIR, k, 'index.html'), redirectStub('/cars-list.html', 'מאגר הרכבים'), 'utf-8');
     bs++;
   }
-  console.log(`↪️  נכתבו ${bs} הפניות למותגים בלי דגמים במאגר.`);
+  console.log(`📖  נכתבו ${bg} עמודי רקע למותגים בלי דגמים, ו-${bs} הפניות.`);
   return groups;
 }
 
