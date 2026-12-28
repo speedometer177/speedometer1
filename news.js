@@ -123,6 +123,13 @@
       '@keyframes newsSpin{to{transform:rotate(360deg)}}' +
       '.news-writing-badge{background:rgba(255,157,46,.16);color:var(--adm-accent,#ff9d2e);font-size:0.62rem;font-weight:800;padding:2px 9px;border-radius:10px;white-space:nowrap}' +
       '.news-draft-note{width:100%;font-size:0.76rem;line-height:1.5;margin-top:2px;color:var(--adm-bad,#ff6b6b)}' +
+      '.news-paste-back{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px}' +
+      '.news-paste-box{background:#12161f;color:#fff;border:1px solid #2a3140;border-radius:18px;padding:16px;width:min(100%,560px);max-height:92dvh;overflow:auto;direction:rtl;text-align:right;font-size:0.86rem;line-height:1.6;box-sizing:border-box}' +
+      '.news-paste-box h3{margin:0 0 6px;font-size:1rem}.news-paste-box a{color:#ff9d2e;font-weight:700}' +
+      '.news-paste-box textarea{width:100%;height:34dvh;min-height:140px;margin:10px 0 4px;padding:10px;border-radius:12px;border:1px solid #2a3140;background:#0b0e14;color:#fff;font:inherit;font-size:16px;box-sizing:border-box;resize:vertical}' +
+      '.news-paste-msg{min-height:1.6em;color:#aab3c2}.news-paste-msg.err{color:#ff8a8a}' +
+      '.news-paste-acts{display:flex;gap:8px;margin-top:8px}.news-paste-acts button{flex:1;min-height:44px;border:0;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;background:#2a3140;color:#fff}' +
+      '.news-paste-acts button.go{background:#e8001d}.news-paste-acts button:disabled{opacity:.45;cursor:default}' +
       '.news-src-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(122,184,255,.14);color:var(--adm-info,#7ab8ff);border:1px solid rgba(122,184,255,.35);font-size:0.68rem;font-weight:800;padding:3px 9px;border-radius:12px;cursor:pointer;user-select:none}' +
       '.news-thumb{flex:none;width:76px;height:57px;border-radius:12px;overflow:hidden;background:var(--adm-surface-2,rgba(255,255,255,.06));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:var(--adm-muted,#8993a3)}' +
       '.news-thumb img{width:100%;height:100%;object-fit:cover;display:block}' +
@@ -756,7 +763,8 @@
 
     let writeBtn = '';
     if (state === 'writing') writeBtn = '<button class="tbl-btn" disabled><span class="news-spin"></span>כותב...</button>';
-    else if (state === 'failed' || state === 'stuck') writeBtn = '<button class="tbl-btn" onclick="writeNewsDraft(' + h.id + ',this)">🔁 נסה שוב</button>';
+    else if (state === 'failed' || state === 'stuck') writeBtn = '<button class="tbl-btn" onclick="writeNewsDraft(' + h.id + ',this)">🔁 נסה שוב</button>' +
+      (state === 'failed' ? '<button class="tbl-btn" onclick="openPasteSource(' + h.id + ')">הדבק טקסט מקור</button>' : '');
     else if (state === 'idle') writeBtn = '<button class="tbl-btn" onclick="writeNewsDraft(' + h.id + ',this)">✍️ כתוב כתבה</button>';
 
     let note = '';
@@ -850,7 +858,7 @@
 
   // "כתוב כתבה": הכתיבה רצה ברקע בשרת. הפונקציה חוזרת מיד, והכרטיס מתעדכן
   // לבד כשהטיוטה מוכנה. אפשר ללחוץ על כמה כותרות ברצף בלי לחכות.
-  window.writeNewsDraft = async function (headlineId, btn) {
+  window.writeNewsDraft = async function (headlineId, btn, pasted) {
     ensureNewsUi();
     const client = initNewsClient();
     if (!client) return;
@@ -867,7 +875,8 @@
       const res = await fetch(EDGE_BASE + '/draft-news-article', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ headline_id: headlineId, background: true }),
+        body: JSON.stringify(Object.assign({ headline_id: headlineId, background: true },
+          pasted ? { source_text: pasted.text, source_text_confirmed: !!pasted.confirmed } : {})),
       });
       const rawText = await res.text();
       let json = null;
@@ -884,6 +893,13 @@
         return;
       }
 
+      // הטקסט שהודבק לא דומה לכותרת: שואלים לפני שממשיכים.
+      if (pasted && json && json.pasteMismatch && !pasted.confirmed) {
+        if (confirm('הטקסט שהודבק לא נראה קשור לכותרת הזו. לכתוב ממנו בכל זאת?')) {
+          return window.writeNewsDraft(headlineId, btn, { text: pasted.text, confirmed: true });
+        }
+      }
+
       const detail = (json && json.error) ? json.error : ('קוד ' + res.status + ': ' + rawText.slice(0, 300));
       console.error('[news.js] draft-news-article נכשל:', res.status, rawText);
       markHeadline(headlineId, { draft_status: 'failed', draft_error: detail });
@@ -896,6 +912,41 @@
       newsToast('הכתיבה נכשלה. ' + msg, 'err');
       if (!_headlineById[headlineId] && btn) { btn.disabled = false; btn.textContent = '🔁 נסה שוב'; }
     }
+  };
+
+  // הדבקת טקסט המקור (28.12.2026): לאתרים שחוסמים קריאה אוטומטית (כלכליסט ועוד).
+  // הטקסט נשמר כאן עד שהכתיבה מצליחה, כדי שלא יאבד אם משהו נכשל בדרך.
+  const PASTE_MIN = 400;
+  const _pastedText = {};
+  window.openPasteSource = function (id) {
+    const h = _headlineById[id];
+    if (!h) return;
+    ensureNewsUi();
+    const old = document.querySelector('.news-paste-back');
+    if (old) old.remove();
+    const back = document.createElement('div');
+    back.className = 'news-paste-back';
+    back.innerHTML = '<div class="news-paste-box" role="dialog" aria-modal="true" aria-label="הדבקת טקסט המקור">' +
+      '<h3>הדבקת טקסט המקור</h3><div>' + escapeAttr(h.title) + '</div>' +
+      '<div><a href="' + safeHref(h.source_url) + '" target="_blank" rel="noopener">פתח את הכתבה ↗</a>, העתק את כל הטקסט שלה והדבק כאן:</div>' +
+      '<textarea aria-label="טקסט כתבת המקור"></textarea><div class="news-paste-msg" aria-live="polite"></div>' +
+      '<div class="news-paste-acts"><button type="button" class="go">כתוב כתבה</button><button type="button" class="no">ביטול</button></div></div>';
+    document.body.appendChild(back);
+    const ta = back.querySelector('textarea'), msg = back.querySelector('.news-paste-msg'), go = back.querySelector('.go');
+    ta.value = _pastedText[id] || '';
+    const upd = function () {
+      _pastedText[id] = ta.value;
+      const len = ta.value.replace(/\s+/g, ' ').trim().length;
+      go.disabled = len < PASTE_MIN;
+      msg.textContent = !len ? '' : len < PASTE_MIN ? 'קצר מדי: ' + len + ' מתוך ' + PASTE_MIN + ' תווים לפחות' : len + ' תווים, אפשר לכתוב';
+    };
+    ta.addEventListener('input', upd);
+    upd();
+    const close = function () { back.remove(); };
+    back.querySelector('.no').addEventListener('click', close);
+    back.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    go.addEventListener('click', function () { const text = ta.value; close(); window.writeNewsDraft(id, null, { text: text }); });
+    ta.focus();
   };
 
   window.dismissHeadline = async function (headlineId) {

@@ -1,6 +1,6 @@
 // SECURITY-FIX: 2026-12-20-admin (רק המנהל speedometer177@gmail.com, לא כל משתמש מחובר)
 // supabase/functions/draft-news-article/index.ts
-// SPEEDOMETER-BUILD: 2026-12-14-reader
+// SPEEDOMETER-BUILD: 2026-12-28-paste
 // (חותמת גרסה — משמשת לאימות עם findstr שהודבק הקובץ הנכון ולא גרסה ישנה)
 //
 // לוקח כותרת בודדת מ-news_headlines (לפי headline_id), מאתר את כתבת המקור,
@@ -40,6 +40,13 @@
 // שם השלב (draft_progress, draft_stage), והפאנל מציג אותם. דורשת את
 // 03-admin-features.sql (חלק 0). בלי העמודות — הכתיבה עובדת בדיוק כמו קודם,
 // רק בלי האחוזים (ראו setStage).
+//
+// ─── 28.12.2026 ───
+// הדבקה ידנית: אתרים כמו כלכליסט חוסמים את השרת, את Gemini וגם את שירות
+// הקורא. במקרה כזה המנהל פותח את הכתבה בדפדפן, מעתיק ומדביק בפאנל, והטקסט
+// מגיע לכאן כ-source_text. הוא נשמר ב-news_source_cache, ולכן גם הכתיבה וגם
+// בדיקת התקינות עובדות מולו. שירות הקורא (r.jina.ai) הוסר: הוא דחה כל
+// בקשה (401/403), ולכן לא תרם כלום.
 //
 // ─── 12.11.2026 ───
 // כל טיוטה חדשה נשלחת אוטומטית לבדיקת תקינות (verify-draft-article) מיד
@@ -266,48 +273,28 @@ async function fetchPage(url: string, timeoutMs = 9000): Promise<PageResult | nu
   }
 }
 
-// ─── קריאה דרך שירות קורא (14.12.2026) ───
-// אתרים כמו כלכליסט (וכל קבוצת ידיעות) מחזירים 403 לשרתי Supabase, וגם
-// כלי ה-url_context של Gemini נחסם אצלם. במקרה כזה מנסים לקרוא את הדף דרך
-// r.jina.ai, שמחזיר את הכתבה כטקסט נקי משרתים אחרים. התוצאה עוברת אותה
-// בדיקה כמו שליפה רגילה, ובנוסף נדרשת התאמה לכותרת, כדי שדף חסימה או
-// דף שגיאה לא ייכנסו לכתבה כ"תוכן המקור".
-async function fetchViaReader(url: string, title: string, timeoutMs = 20000): Promise<PageResult | null> {
-  try {
-    const res = await fetch('https://r.jina.ai/' + url, {
-      headers: {
-        'Accept': 'text/plain',
-        'X-Return-Format': 'text',
-        'X-No-Cache': 'true',
-        'Accept-Language': 'he-IL,he;q=0.9,en;q=0.7',
-      },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) {
-      console.log('[draft-news-article] קורא חלופי: HTTP ' + res.status + ' עבור ' + url.slice(0, 120));
-      try { await res.body?.cancel(); } catch { /* לא חשוב */ }
-      return null;
-    }
-    const text = (await res.text()).replace(/\s+/g, ' ').trim();
-    if (/Target URL returned error|Access Denied|captcha|cf-browser-verification/i.test(text.slice(0, 1500))) {
-      console.log('[draft-news-article] קורא חלופי: התקבל דף חסימה, לא כתבה');
-      return null;
-    }
-    if (text.length < 600) {
-      console.log('[draft-news-article] קורא חלופי: טקסט קצר מדי (' + text.length + ' תווים)');
-      return null;
-    }
-    const score = titleScore(uniqueTokens(cleanTitle(title)), new Set(tokenize(text)));
-    if (score < 0.5) {
-      console.log('[draft-news-article] קורא חלופי: הטקסט לא תואם לכותרת (' + score.toFixed(2) + ')');
-      return null;
-    }
-    console.log('[draft-news-article] קורא חלופי: נקראו ' + text.length + ' תווים (התאמת כותרת ' + score.toFixed(2) + ')');
-    return { finalUrl: url, verifyText: text.slice(0, 60000), promptText: text.slice(0, 10000), rawHtml: '' };
-  } catch (e) {
-    console.log('[draft-news-article] קורא חלופי נכשל (' + url.slice(0, 100) + '): ' + String(e));
-    return null;
-  }
+// ─── טקסט שהמנהל הדביק (28.12.2026) ───
+const PASTE_MIN_CHARS = 400;
+const PASTE_MAX_CHARS = 10000;   // אותה תקרה כמו בשליפה רגילה
+const PASTE_MIN_MATCH = 0.25;
+
+function cleanPastedText(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.slice(0, 200000).replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+
+// האם הטקסט שהודבק נראה כמו הכתבה של הכותרת הזו. נבדק רק בכתבות ישראליות:
+// כותרות מהעולם מתורגמות לעברית, והמקור שלהן באנגלית.
+function pastedTextMatches(headline: any, text: string): boolean {
+  if (headline.region !== 'il') return true;
+  const hay = new Set(tokenize(text));
+  const score = Math.max(
+    titleScore(uniqueTokens(cleanTitle(headline.title || '')), hay),
+    titleScore(uniqueTokens(headline.snippet || ''), hay),
+  );
+  console.log('[draft-news-article] טקסט שהודבק: ' + text.length + ' תווים, התאמה לכותרת ' + score.toFixed(2));
+  return score >= PASTE_MIN_MATCH;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -960,11 +947,6 @@ async function locateSource(supabase: any, headline: any, geminiKey: string, opt
       console.log('[draft-news-article] שליפה ידנית: הדף החזיר פחות מ-100 תווי טקסט');
       sourcePage = null;
     }
-    // האתר חסם או החזיר דף ריק — מנסים דרך הקורא החלופי.
-    if (!sourcePage) {
-      sourcePage = await fetchViaReader(effectiveUrl, headline.title || '');
-      if (sourcePage) locatedVia = locatedVia + ' · קורא חלופי';
-    }
   }
   const sourceText: string | null = sourcePage ? sourcePage.promptText.slice(0, 10000) : null;
   if (sourceText) {
@@ -1145,7 +1127,8 @@ ${fullSourceText}
         (googleRateLimited ? 'גוגל חסמה זמנית את פענוח הקישור, ו' : '') +
         'גם חיפוש הכותרת ישירות ב-' + siteLabel + ' לא מצא אותה. ' +
         'נסו שוב בעוד כמה דקות, או בחרו כותרת אחרת. כדי למנוע כתיבה מבוססת ניחוש, הטיוטה לא נשמרה.'
-      : 'לא הצלחנו לגשת לתוכן כתבת המקור (האתר חוסם או לא הגיב). כדי למנוע כתיבה מבוססת ניחוש, הטיוטה לא נשמרה.';
+      : 'האתר ' + (hostOf(effectiveUrl) || siteLabel) + ' לא מאפשר קריאה אוטומטית של הכתבה. ' +
+        'פתחו את "מקור", העתיקו את טקסט הכתבה ולחצו "הדבק טקסט מקור". כדי למנוע כתיבה מבוססת ניחוש, הטיוטה לא נשמרה.';
     return { ok: false, status: 502, payload: { error: errorMessage, noGrounding: true, googleRateLimited } };
   }
 
@@ -1332,7 +1315,7 @@ Deno.serve(async (req: Request) => {
     const geminiKey = Deno.env.get('GEMINI_API_KEY');
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    let body: { headline_id?: number; background?: boolean; mode?: string } = {};
+    let body: { headline_id?: number; background?: boolean; mode?: string; source_text?: string; source_text_confirmed?: boolean } = {};
     let bodyOk = true;
     try { body = await req.json(); } catch { bodyOk = false; }
 
@@ -1397,6 +1380,29 @@ Deno.serve(async (req: Request) => {
       if (Math.max(writes24h ?? 0, drafts24h ?? 0) >= DAILY_DRAFT_CAP) {
         return jsonResponse({ error: 'הגעת לתקרה היומית של ' + DAILY_DRAFT_CAP + ' כתיבות ב-24 שעות. נסה שוב מחר.' }, 429);
       }
+    }
+
+    // ─── טקסט מקור שהמנהל הדביק ───
+    if (body.source_text !== undefined && headline.status !== 'drafted') {
+      const pasted = cleanPastedText(body.source_text);
+      if (pasted.length < PASTE_MIN_CHARS) {
+        return jsonResponse({ error: 'הטקסט שהודבק קצר מדי (' + pasted.length + ' תווים, צריך לפחות ' + PASTE_MIN_CHARS + '). העתיקו את הכתבה המלאה.' }, 422);
+      }
+      if (body.source_text_confirmed !== true && !pastedTextMatches(headline, pasted)) {
+        return jsonResponse({ error: 'הטקסט שהודבק לא נראה קשור לכותרת הזו.', pasteMismatch: true }, 422);
+      }
+      const { data: prev } = await supabase
+        .from('news_source_cache').select('resolved_url,attempts').eq('headline_id', headline.id).maybeSingle();
+      const { error: pasteErr } = await supabase.from('news_source_cache').upsert({
+        headline_id: headline.id,
+        resolved_url: prev?.resolved_url ?? (String(headline.source_url || '').includes('news.google.com') ? null : headline.source_url),
+        source_text: pasted.slice(0, PASTE_MAX_CHARS),
+        via: 'הודבק ידנית',
+        attempts: prev?.attempts || 0,
+        last_error: null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'headline_id' });
+      if (pasteErr) return jsonResponse({ error: 'שמירת הטקסט שהודבק נכשלה: ' + pasteErr.message }, 500);
     }
 
     // ─── כתיבה ברקע ───
