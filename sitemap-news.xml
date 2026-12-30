@@ -22,26 +22,4 @@
       <news:title>מחקר חדש: רכבים חשמליים יהיו זולים ממכוניות בנזין עד 2038</news:title>
     </news:news>
   </url>
-  <url>
-    <loc>https://speedometer10.co.il/article/836/</loc>
-    <news:news>
-      <news:publication>
-        <news:name>ספידומטר</news:name>
-        <news:language>he</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-28T11:43:00.000Z</news:publication_date>
-      <news:title>מותג חדש בדרך: ROX ADAMAS ישווק בישראל בינואר</news:title>
-    </news:news>
-  </url>
-  <url>
-    <loc>https://speedometer10.co.il/article/834/</loc>
-    <news:news>
-      <news:publication>
-        <news:name>ספידומטר</news:name>
-        <news:language>he</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-28T11:37:00.000Z</news:publication_date>
-      <news:title>מפת הגניבות נחשפת: ירידה של 20% באירועי גניבות הרכב בשנת 2026</news:title>
-    </news:news>
-  </url>
 </urlset>
