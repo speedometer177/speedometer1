@@ -2783,7 +2783,8 @@
         rvField('fit_yes', '✅ מתאים ל… (שורה = פריט)', d.fit_yes, 'list') + rvField('fit_no', '⛔ פחות מתאים ל… (שורה = פריט)', d.fit_no, 'list') + '</div>' +
         '<div class="form-row">' + rvImgPicker('img_fit', 'תמונה לכרטיס', imgs, d.img_fit) + '</div></div>' +
       '<div class="form-block"><h3>פסק הדין וקישורים</h3><div class="form-row">' + rvField('verdict', 'השורה התחתונה של ספידומטר', d.verdict, 'area', 'מסקנה עיתונאית ממוקדת: האם שווה את הכסף, ולמי') + '</div>' +
-        '<div class="form-row">' + rvField('youtube', 'קישור למבחן הדרכים ביוטיוב', d.youtube != null ? d.youtube : car.youtube_video_url, 'text', 'https://www.youtube.com/watch?v=…') + '</div></div>' +
+        '<div class="form-row">' + rvField('youtube', 'קישור למבחן הדרכים ביוטיוב', d.youtube != null ? d.youtube : car.youtube_video_url, 'text', 'https://www.youtube.com/watch?v=…') +
+          rvField('article', 'כתבת מבחן הדרכים באתר (קישור או מספר כתבה)', d.article, 'text', 'https://speedometer10.co.il/article/93/', 'ממולא = הכפתור בשורה התחתונה מוביל למבחן המלא; ריק = למפרט') + '</div></div>' +
       '<div class="form-block" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">' +
         '<button class="btn-secondary" onclick="closeCarForm()">סגור</button>' +
         '<a class="btn-secondary" href="/car/' + encodeURIComponent(car.slug) + '/?view=review" target="_blank" style="text-decoration:none;">צפה בעמוד ↗</a>' +
@@ -2799,7 +2800,7 @@
     const cats = {};
     RV_CATS_ADMIN.forEach(function (k) { const s = numv('c-' + k[0] + '-s'), t = v('c-' + k[0] + '-t'); if (s != null || t) cats[k[0]] = { s: s, t: t || null }; });
     const out = { title: v('title') || null, score: numv('score'), author: v('author') || null, summary: v('summary') || null, pros: lines('pros'), cons: lines('cons'), cats: cats,
-      fit_yes: lines('fit_yes'), fit_no: lines('fit_no'), verdict: v('verdict') || null, youtube: v('youtube') || null, img_cats: pick('img_cats'), img_fit: pick('img_fit') };
+      fit_yes: lines('fit_yes'), fit_no: lines('fit_no'), verdict: v('verdict') || null, youtube: v('youtube') || null, article: (v('article').match(/article\/(\d+)/) || v('article').match(/^(\d+)$/) || [])[1] || null, img_cats: pick('img_cats'), img_fit: pick('img_fit') };
     return out;
   }
   window.openReviewEditor = async function (carId) {

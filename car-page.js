@@ -1273,6 +1273,7 @@
     const imgCats = (r && r.img_cats) || (photos[1] || photos[0] || {}).src || null, imgFit = (r && r.img_fit) || (photos[0] || {}).src || null;
     const yt = (r && r.youtube) || c.youtube_video_url || null, vid = ytId(yt);
     const q = (r && String(r.title || '').trim()) || 'אז איך ה-' + c.model + ' באמת?';
+    const artId = r && /^\d+$/.test(String(r.article || '')) ? String(r.article) : null;
     const date = rvRow && rvRow.published_at ? new Date(rvRow.published_at) : null;
     const by = (rvRow && rvRow.author) || (r && r.author) || null;
     const C = 2 * Math.PI * 44;
@@ -1308,7 +1309,9 @@
       /* 3. פסק הדין · למי מתאים */
       (verdict || fitY.length || fitN.length ? '<section class="rv-mid' + (verdict && (fitY.length || fitN.length) ? '' : ' is-one') + '">' +
         (verdict ? '<article class="rv-verdict rv-in"><h3>' + rvIco(RVI.flag, 'rv-h-ico') + 'השורה התחתונה של ספידומטר</h3><p>' + esc(verdict) + '</p>' +
-          '<a class="rv-btn rv-btn-red" href="' + url + '#specs" data-view="specs">' + rvIco(RVI.car) + '<span>לקריאת המפרט המלא</span>' + rvIco(RVI.arrow, 'rv-arr') + '</a></article>' : '') +
+          /* יש כתבת מבחן (published.article = מספר הכתבה)? הכפתור מוביל אליה; אחרת — למפרט */
+          (artId ? '<a class="rv-btn rv-btn-red" href="/article/' + artId + '/">' + rvIco(RVI.car) + '<span>לקריאת מבחן הדרכים המלא</span>'
+            : '<a class="rv-btn rv-btn-red" href="' + url + '#specs" data-view="specs">' + rvIco(RVI.car) + '<span>לקריאת המפרט המלא</span>') + rvIco(RVI.arrow, 'rv-arr') + '</a></article>' : '') +
         (fitY.length || fitN.length ? '<article class="rv-card rv-fit rv-in"><div class="rv-fit-txt"><h3>' + rvIco(RVI.users, 'rv-h-ico') + '<span>למי ה-' + mix(c.model) + ' מתאים?</span></h3><ul>' + li(fitY, 'ok') + li(fitN, 'no') + '</ul></div>' +
           (imgFit ? '<figure class="rv-fit-img"><img src="' + esc(thumb(imgFit, 800)) + '" alt="' + esc(full) + '" loading="lazy"></figure>' : '') + '</article>' : '') +
       '</section>' : '') +
