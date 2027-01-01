@@ -11,26 +11,4 @@
       <news:title>קיה סלטוס הייבריד בישראל: החל מ-167,900 שקל</news:title>
     </news:news>
   </url>
-  <url>
-    <loc>https://speedometer10.co.il/article/840/</loc>
-    <news:news>
-      <news:publication>
-        <news:name>ספידומטר</news:name>
-        <news:language>he</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-30T07:26:00.000Z</news:publication_date>
-      <news:title>חשש ללכידת נוסעים: ארה&quot;ב מרחיבה את החקירה ל-3.7 מיליון רכבי טסלה</news:title>
-    </news:news>
-  </url>
-  <url>
-    <loc>https://speedometer10.co.il/article/838/</loc>
-    <news:news>
-      <news:publication>
-        <news:name>ספידומטר</news:name>
-        <news:language>he</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-30T07:14:00.000Z</news:publication_date>
-      <news:title>מחקר חדש: רכבים חשמליים יהיו זולים ממכוניות בנזין עד 2038</news:title>
-    </news:news>
-  </url>
 </urlset>
